@@ -8,6 +8,7 @@ export default {
     extend: {
       colors: {
         accent: { DEFAULT: '#b93c0a', dark: '#9a3208' },
+        rest: '#15492a',
       },
       keyframes: {
         'slide-in': {

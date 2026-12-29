@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { toDate } from '../dates';
+import { clock } from '../focus';
 import { LanguageContext } from './LanguageContext';
 import { FALLBACK_LANGUAGE, LANGUAGES } from './languages';
 import { findText, pickLanguage, translate } from './translate';
@@ -50,6 +51,12 @@ export function LanguageProvider({ children }) {
       formatTime: (time) => new Date(`${time}Z`).toLocaleTimeString(locale, {
         hour: '2-digit', minute: '2-digit', timeZone: 'UTC',
       }),
+      // What is left of a focus session, as 24:59.
+      formatClock: (milliseconds) => {
+        const twoDigits = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 });
+        const { minutes, seconds } = clock(milliseconds);
+        return `${twoDigits.format(minutes)}:${twoDigits.format(seconds)}`;
+      },
       formatNumber: (value) => new Intl.NumberFormat(locale).format(value),
       formatPercent: (value) => new Intl.NumberFormat(locale, { style: 'percent' }).format(value),
     };

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AddDialog } from './components/AddDialog';
+import { FocusDialog } from './components/FocusDialog';
 import { Navigation } from './components/Navigation';
 import { Notifications } from './components/Notifications';
 import { useLanguage } from './i18n/LanguageContext';
@@ -10,7 +11,9 @@ import { TasksPage } from './pages/TasksPage';
 import { TodayPage } from './pages/TodayPage';
 import { WORK } from './areas';
 import { createChangeQueue } from './changeQueue';
+import { isRunning } from './focus';
 import { withChosen } from './tasks';
+import { useFocus } from './useFocus';
 import { usePage } from './usePage';
 import { useToday } from './useToday';
 import {
@@ -21,6 +24,7 @@ import {
   fetchSyncStatus,
   fetchTodos,
   logout,
+  saveFocusSession,
   syncGoogleTasks,
   updateTodo
 } from './api';
@@ -28,7 +32,7 @@ import {
 const MAX_TITLE_LENGTH = 20;
 
 function App() {
-  const { t, errorText } = useLanguage();
+  const { t, errorText, formatClock } = useLanguage();
   const page = usePage();
   const today = useToday();
   const [currentUser, setCurrentUser] = useState(null);
@@ -74,6 +78,30 @@ function App() {
   const removeNotification = (id) => {
     setNotifications(prev => prev.filter(notification => notification.id !== id));
   };
+
+  const session = useFocus({
+    isSignedIn,
+    saveSession: async (finished) => {
+      const { todoId, focusSessions } = await changes.save(finished.todoId, () => saveFocusSession(finished));
+      setTasks(prev => prev && prev.map(task => (task.id === todoId ? { ...task, focusSessions } : task)));
+    },
+    onSaveFailed: () => addNotification(t('focus.notSaved'), 'error'),
+  });
+
+  const focusTodoId = session.focus?.todoId;
+  const focusTask = tasks?.find(task => task.id === focusTodoId);
+
+  useEffect(() => {
+    // The task can have been removed on another device.
+    if (tasks && focusTodoId && !focusTask) session.cancel();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tasks, focusTodoId, focusTask]);
+
+  const clock = isRunning(session.focus) ? formatClock(session.left) : null;
+  useEffect(() => {
+    // For someone who works in another window.
+    document.title = clock ? `${clock} · ${t('app.title')}` : t('app.title');
+  }, [clock, t]);
 
   const loadCurrentUser = async () => {
     try {
@@ -122,6 +150,7 @@ function App() {
     setCurrentUser({ authenticated: false });
     setTasks(null);
     setSyncStatus(null);
+    session.forget();
     window.location.hash = '';
   };
 
@@ -150,6 +179,7 @@ function App() {
     };
 
     try {
+      if (!completed) session.endFor(id, true);
       setCompleted(!completed);
       await changes.save(id, () => updateTodo(id, { completed: !completed }));
       addNotification(t(completed ? 'tasks.markedNotDone' : 'tasks.markedDone'), 'success');
@@ -163,6 +193,7 @@ function App() {
   const handleDelete = async (id) => {
     const description = tasks.find(task => task.id === id)?.description || '';
     try {
+      session.endFor(id, false);
       setTasks(prev => prev.filter(task => task.id !== id));
       await changes.save(id, () => deleteTodo(id));
       const title = description.length > MAX_TITLE_LENGTH ? `${description.slice(0, MAX_TITLE_LENGTH)}...` : description;
@@ -213,12 +244,15 @@ function App() {
 
   const taskActions = { onToggle: handleToggle, onDelete: handleDelete, onAreaChange: handleAreaChange, isSyncing };
 
+  // The time can run out while the person is adding something. The clock then waits until that is done.
+  const isFocusShown = session.isShown && !isAdding && Boolean(focusTask);
+
   return (
     <>
       <Notifications notifications={notifications} onRemove={removeNotification} />
 
       {/* While the dialog is open, nothing behind it can be reached with the keyboard or a screen reader. */}
-      <div inert={isAdding ? '' : undefined} className="md:flex">
+      <div inert={isAdding || isFocusShown ? '' : undefined} className="md:flex">
         <Navigation page={page} onAdd={() => setIsAdding(true)} />
         <main className="min-w-0 max-w-6xl flex-1 px-5 pb-32 pt-5 md:px-11 md:pb-16 md:pt-9">
           {!tasks && page !== 'more' && <p className="text-zinc-600">{t('tasks.loading')}</p>}
@@ -229,6 +263,7 @@ function App() {
               taskActions={taskActions}
               onChoose={handleChoose}
               calendarVersion={calendarVersion}
+              session={session}
             />
           )}
           {tasks && page === 'calendar' && (
@@ -240,6 +275,14 @@ function App() {
           {page === 'more' && <MorePage user={currentUser} syncStatus={syncStatus} onLogout={handleLogout} />}
         </main>
       </div>
+
+      {isFocusShown && (
+        <FocusDialog
+          session={session}
+          task={focusTask}
+          onDone={() => (focusTask.completed ? session.cancel() : handleToggle(focusTask.id, false))}
+        />
+      )}
 
       <AddDialog
         isOpen={isAdding}

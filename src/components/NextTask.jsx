@@ -1,15 +1,22 @@
 import { useRef } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Play } from 'lucide-react';
 import { WORK } from '../areas';
 import { useLanguage } from '../i18n/LanguageContext';
 import { taskDetails, taskTitle } from './TaskList/taskText';
 
 const DOUBLE_CLICK_MS = 500;
+const BUTTON = 'flex min-h-12 items-center gap-2 rounded-full px-6 text-lg font-semibold transition-colors '
+  + 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
 // The one task to do now, large at the top of the day.
-export function NextTask({ task, isMostImportant, onToggle }) {
-  const { t, codeText } = useLanguage();
-  const information = [task.area === WORK && codeText('area', WORK), taskDetails(task)].filter(Boolean).join(' · ');
+export function NextTask({ task, isMostImportant, onToggle, session }) {
+  const { t, codeText, formatClock } = useLanguage();
+  const { focus, left } = session;
+  const information = [
+    task.area === WORK && codeText('area', WORK),
+    task.focusSessions > 0 && t('focus.count', { count: task.focusSessions }),
+    taskDetails(task),
+  ].filter(Boolean).join(' · ');
 
   const lastFinish = useRef(-Infinity);
 
@@ -27,16 +34,27 @@ export function NextTask({ task, isMostImportant, onToggle }) {
         <bdi>{taskTitle(task) || t('tasks.untitled')}</bdi>
       </h2>
       {information && <p className="mt-2 line-clamp-3 break-words">{information}</p>}
-      <button
-        type="button"
-        onClick={finish}
-        onKeyDown={event => event.repeat && event.preventDefault()}
-        aria-describedby="next-task"
-        className="mt-6 flex min-h-12 items-center gap-2 rounded-full bg-white px-6 text-lg font-semibold text-zinc-950 transition-colors hover:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-      >
-        <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
-        {t('today.done')}
-      </button>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={() => session.open(task.id)}
+          aria-describedby="next-task"
+          className={`${BUTTON} bg-white text-zinc-950 hover:bg-zinc-100`}
+        >
+          <Play className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
+          {focus ? t(`focus.goingOn.${focus.phase}`, { time: formatClock(left) }) : t('focus.start')}
+        </button>
+        <button
+          type="button"
+          onClick={finish}
+          onKeyDown={event => event.repeat && event.preventDefault()}
+          aria-describedby="next-task"
+          className={`${BUTTON} ring-2 ring-inset ring-white hover:bg-black/20`}
+        >
+          <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
+          {t('today.done')}
+        </button>
+      </div>
     </section>
   );
 }

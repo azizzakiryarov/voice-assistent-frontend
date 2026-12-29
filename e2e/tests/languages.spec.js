@@ -57,6 +57,21 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
       await expectOwnLanguageThatFits(page, code);
       await page.getByRole('button', { name: texts.common.save, exact: true }).click();
       await expect(page.getByText(texts.today.mostImportant, { exact: true })).toBeVisible();
+
+      await page.getByRole('main').getByRole('button', { name: texts.focus.start, exact: true }).click();
+      const focus = page.getByRole('dialog');
+      for (const [phase, next] of [['ready', 'start'], ['work', 'pause'], ['paused', 'finish'], ['rest', null]]) {
+        const hint = focus.getByText(texts.focus.hint[phase]);
+        await expect(hint).toBeVisible();
+        await expectOwnLanguageThatFits(page, code);
+        // A click right after a change is taken as a double click.
+        if (next) await expect(async () => {
+          await focus.getByRole('button', { name: texts.focus[next], exact: true }).click({ timeout: 1000 });
+          await expect(hint).toBeHidden({ timeout: 300 });
+        }).toPass();
+      }
+      await focus.getByRole('button', { name: texts.common.close }).click();
+
       await openPage(page, 'tasks', texts);
       await page.getByRole('listitem').filter({ hasText: 'Coffee 7' }).getByRole('button', { expanded: false }).click();
       await expect(page.getByText(texts.tasks.notDone, { exact: true })).toBeVisible();

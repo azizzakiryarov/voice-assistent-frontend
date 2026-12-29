@@ -26,6 +26,7 @@ export function TaskListItem({ task, onToggle, onDelete, onAreaChange, isSyncing
   const storage = task.syncStatus?.startsWith('GOOGLE_TASKS') ? 'tasks.synced' : 'tasks.local';
   const information = [
     isWork && codeText('area', WORK),
+    task.focusSessions > 0 && t('focus.count', { count: task.focusSessions }),
     taskDetails(task),
     task.syncStatus && t(isWork ? 'area.stays' : storage),
   ].filter(Boolean).join(' · ');

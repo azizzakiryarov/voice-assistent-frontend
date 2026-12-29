@@ -78,6 +78,33 @@
     "saved": "The most important tasks of the day are saved",
     "error": "Could not save your choice"
   },
+  "focus": {
+    "start": "Start",
+    "length": "How long?",
+    "minutes": "{{minutes}} min",
+    "pause": "Pause",
+    "resume": "Continue",
+    "finish": "Finish session",
+    "cancel": "Stop without counting it",
+    "rest": "Take a break",
+    "again": "Start next session",
+    "taskDone": "The task is done",
+    "hint": {
+      "ready": "Choose how long you want to work on the task.",
+      "work": "Do only this task until the time is up.",
+      "paused": "The time waits until you are back.",
+      "rest": "Stand up and drink some water. Let the phone wait."
+    },
+    "goingOn": {
+      "ready": "Start",
+      "work": "In session {{time}}",
+      "paused": "Paused {{time}}",
+      "rest": "Break {{time}}"
+    },
+    "count_one": "{{count}} focus session",
+    "count_other": "{{count}} focus sessions",
+    "notSaved": "The session is not saved yet. The app will try again."
+  },
   "calendar": {
     "week": "Week {{number}}",
     "previous": "Previous week",
