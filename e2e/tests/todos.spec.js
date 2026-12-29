@@ -24,9 +24,8 @@ test('skapa, klarmarkera och radera en uppgift speglas till Google Tasks', async
   const [updated] = await sentRequests(request, 'PUT', '/tasks/v1/lists/.+/tasks/created-.+');
   expect(updated.body).toMatchObject({ title: 'Köp kaffe', status: 'completed' });
 
-  await page.getByRole('listitem').filter({ hasText: 'Köp kaffe' })
-    .getByRole('button', { name: 'Ta bort task', exact: true }).click();
-  await expect(page.getByText('Köp kaffe')).toHaveCount(0);
+  await task.getByRole('button', { name: 'Ta bort task', exact: true }).click();
+  await expect(task).toHaveCount(0);
   await expect.poll(async () => (await sentRequests(request, 'DELETE', '/tasks/v1/lists/.+/tasks/created-.+')).length)
     .toBe(1);
 });

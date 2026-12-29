@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { PRIVATE } from '../areas';
 import { addDays, today } from '../dates';
 import { useLanguage } from '../i18n/LanguageContext';
+import { AreaChoice } from './AreaChoice';
 import { ChoiceBar } from './ChoiceBar';
 import { VoiceCommandReview } from './VoiceCommandReview';
 import { VoiceRecorder } from './VoiceRecorder';
@@ -12,8 +14,11 @@ export function AddTask({ isShown, onCreate, onReady, onSaved, addNotification }
   const [title, setTitle] = useState('');
   const [when, setWhen] = useState('today');
   const [otherDate, setOtherDate] = useState('');
+  const [area, setArea] = useState(PRIVATE);
   const [audioUrl, setAudioUrl] = useState(null);
   const [voicePreview, setVoicePreview] = useState(null);
+  const [voiceArea, setVoiceArea] = useState(PRIVATE);
+  const recordedArea = useRef(PRIVATE); // The form can be used for something else before the answer comes.
   const [isSaving, setIsSaving] = useState(false);
 
   const handleSubmit = async (event) => {
@@ -27,11 +32,12 @@ export function AddTask({ isShown, onCreate, onReady, onSaved, addNotification }
     try {
       setIsSaving(true);
       const dueDate = { today: today(), tomorrow: addDays(today(), 1), other: otherDate }[when];
-      await onCreate({ description: title, dueDate, completed: false, ...(audioUrl && { audioUrl }) });
+      await onCreate({ description: title, dueDate, area, completed: false, ...(audioUrl && { audioUrl }) });
       addNotification(t('tasks.created'), 'success');
       setTitle('');
       setWhen('today');
       setOtherDate('');
+      setArea(PRIVATE);
       setAudioUrl(null);
       onSaved();
     } catch (error) {
@@ -44,6 +50,7 @@ export function AddTask({ isShown, onCreate, onReady, onSaved, addNotification }
 
   const handleVoicePreview = (preview) => {
     setVoicePreview(preview);
+    setVoiceArea(recordedArea.current);
     addNotification(t('voice.ready'), 'info');
     onReady();
   };
@@ -60,15 +67,21 @@ export function AddTask({ isShown, onCreate, onReady, onSaved, addNotification }
         {audioUrl && <audio src={audioUrl} controls aria-label={t('voice.recordingLabel')} className="h-10 w-full" />}
         <VoiceCommandReview
           preview={voicePreview}
+          area={voiceArea}
+          onAreaChange={setVoiceArea}
           addNotification={addNotification}
           onApproved={() => {
             setVoicePreview(null);
             setAudioUrl(null);
+            if (!title.trim()) setArea(PRIVATE);
             onSaved();
           }}
           onCancel={() => {
-            // What was said is kept, so that nothing has to be said again.
-            setTitle(typed => (typed.trim() ? typed : voicePreview.transcription || ''));
+            // What was said is kept, so that nothing has to be said again. It is still work if it was.
+            if (!title.trim()) {
+              setTitle(voicePreview.transcription || '');
+              setArea(voiceArea);
+            }
             setVoicePreview(null);
             addNotification(t('voice.cancelled'), 'info');
           }}
@@ -96,6 +109,7 @@ export function AddTask({ isShown, onCreate, onReady, onSaved, addNotification }
         <p className="font-medium">{t('add.speak')}</p>
         <VoiceRecorder
           isShown={isShown}
+          onStop={() => { recordedArea.current = area; }}
           onRecordingComplete={(url) => {
             setAudioUrl(url);
             addNotification(t('voice.recorded'), 'success');
@@ -128,6 +142,8 @@ export function AddTask({ isShown, onCreate, onReady, onSaved, addNotification }
           />
         )}
       </div>
+
+      <AreaChoice value={area} onChange={setArea} />
 
       <button
         type="submit"

@@ -47,6 +47,16 @@
     "when": "When?",
     "otherDate": "Other date"
   },
+  "area": {
+    "question": "Private or work?",
+    "PRIVATE": "Private",
+    "WORK": "Work",
+    "choose": "This may be about work. Choose Private or Work.",
+    "workHint": "The text stays in the planner. For a meeting, Google only shows that the time is busy, and nobody is invited.",
+    "stays": "Stays in the planner",
+    "changedToWork": "Changed to Work. The task is no longer in Google Tasks",
+    "changedToPrivate": "Changed to Private"
+  },
   "today": {
     "progress": "{{done}} of {{total}} done",
     "empty": "Nothing planned today"
@@ -130,6 +140,7 @@
     "end": "End",
     "todoSaved": "The task has been saved",
     "meetingSaved": "The meeting has been created in Google Calendar",
+    "workMeetingSaved": "Meeting saved. Google only shows that the time is busy.",
     "meetingNotSynced": "The meeting is saved, but the Google sync failed",
     "handled": "The voice command has been handled",
     "cancelled": "Voice command cancelled",

@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { AlertTriangle, CalendarPlus, Check, ClipboardList, FileText, Loader2, X } from 'lucide-react';
 import { analyzeTextWithJob, approveTextAnalysis } from '../api';
+import { PRIVATE, WORK, presetArea } from '../areas';
 import { useLanguage } from '../i18n/LanguageContext';
 import { AnalysisWarning } from './AnalysisWarning';
+import { AreaChoice } from './AreaChoice';
 
 const categories = ['SCHOOL', 'WORK', 'FAMILY', 'HEALTH', 'FINANCE', 'TRAVEL', 'AUTHORITY', 'MEETING', 'OTHER'];
 const urgencies = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
@@ -62,6 +64,7 @@ export function TextAnalysisPanel({ onReady, onApproved, addNotification }) {
   const [text, setText] = useState('');
   const [sourceType, setSourceType] = useState('EMAIL');
   const [analysis, setAnalysis] = useState(null);
+  const [area, setArea] = useState(PRIVATE);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
   const [analysisStatus, setAnalysisStatus] = useState('');
@@ -98,6 +101,7 @@ export function TextAnalysisPanel({ onReady, onApproved, addNotification }) {
         informationalItems: result.informationalItems || [],
         warnings: result.warnings || []
       });
+      setArea(presetArea([...(result.events || []), ...(result.todos || [])]));
       addNotification(t('analysis.ready'), 'success');
       onReady?.();
     } catch (error) {
@@ -130,6 +134,7 @@ export function TextAnalysisPanel({ onReady, onApproved, addNotification }) {
   };
 
   const updateItem = (section, index, field, value) => {
+    if (field === 'category' && value === WORK) setArea(WORK);
     setAnalysis(prev => ({
       ...prev,
       [section]: prev[section].map((item, itemIndex) => (
@@ -143,18 +148,23 @@ export function TextAnalysisPanel({ onReady, onApproved, addNotification }) {
       addNotification(t('analysis.selectOne'), 'warning');
       return;
     }
+    if (!area) {
+      addNotification(t('area.choose'), 'warning');
+      return;
+    }
 
     try {
       setIsApproving(true);
       const payload = {
-        events: analysis.events.filter(item => item.selected).map(stripSelection),
-        todos: analysis.todos.filter(item => item.selected).map(stripSelection)
+        events: analysis.events.filter(item => item.selected).map(item => ({ ...stripSelection(item), area })),
+        todos: analysis.todos.filter(item => item.selected).map(item => ({ ...stripSelection(item), area }))
       };
       const result = await approveTextAnalysis(payload);
       addNotification(
         t('common.created', { events: result.createdEvents?.length || 0, todos: result.createdTodos?.length || 0 }),
         'success'
       );
+      (result.warnings || []).forEach(message => addNotification(message, 'warning'));
       setAnalysis(null);
       setText('');
       setTitle('');
@@ -434,6 +444,8 @@ export function TextAnalysisPanel({ onReady, onApproved, addNotification }) {
               </ul>
             </div>
           )}
+
+          <AreaChoice value={area} onChange={setArea} />
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <button

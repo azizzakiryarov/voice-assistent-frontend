@@ -20,10 +20,22 @@ jobs:
       - name: Check out frontend
         uses: actions/checkout@v4
 
+      # A change that needs unmerged work in the backend uses the same branch name in both repositories.
+      - name: Find the backend branch
+        id: backend
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          if ! git ls-remote --exit-code --heads https://github.com/azizzakiryarov/voice-assistant-backend "refs/heads/$BRANCH"; then
+            BRANCH=main
+          fi
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+
       - name: Check out backend
         uses: actions/checkout@v4
         with:
           repository: azizzakiryarov/voice-assistant-backend
+          ref: ${{ steps.backend.outputs.branch }}
           path: backend
 
       - name: Set up Java 21

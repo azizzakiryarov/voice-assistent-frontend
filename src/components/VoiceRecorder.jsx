@@ -27,7 +27,7 @@ const formatDuration = (milliseconds) => {
   return `${minutes}:${seconds}`;
 };
 
-export function VoiceRecorder({ isShown, onRecordingComplete, onPreviewReceived }) {
+export function VoiceRecorder({ isShown, onStop, onRecordingComplete, onPreviewReceived }) {
   const { t, errorText, language } = useLanguage();
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -232,6 +232,7 @@ export function VoiceRecorder({ isShown, onRecordingComplete, onPreviewReceived 
   const stopRecording = () => {
     if (mediaRecorder.current && isRecording) {
       console.log('Stoppar inspelning...');
+      onStop();
       mediaRecorder.current.stop();
       setIsRecording(false);
     }

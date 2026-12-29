@@ -17,7 +17,7 @@ begränsningar beskrivs i [backendens README](https://github.com/azizzakiryarov/
 npm ci
 npm run dev     # http://localhost:5173, API och OAuth proxas till localhost:8081
 npm run lint
-npm test        # kontrollerar språkfilerna, datum och uppdelningen av uppgifter
+npm test        # kontrollerar språkfilerna, datum, uppgiftslistan och ordningen på ändringar
 npm run build
 ```
 
@@ -51,6 +51,9 @@ npm run e2e                 # startar backend med profilen e2e och Vite, kör te
 npm run e2e:services:down
 npm run e2e:smoke           # skrivskyddade kontroller mot produktion
 ```
+
+Behöver en ändring något i backend som inte är sammanslaget än? Ge grenarna samma namn, så testar CI dem
+tillsammans. Annars används backends `main`.
 
 Backend-repot förväntas ligga bredvid (`../voice-assistant-backend`), annars anges sökvägen med
 `BACKEND_DIR`. Formulärtestet hoppas över om `tesseract` saknas. I CI körs sviten på varje PR och
