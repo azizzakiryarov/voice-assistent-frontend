@@ -5,10 +5,9 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { AreaChoice } from './AreaChoice';
 
 // What the assistant understood from a recording. Nothing is saved until it is approved.
-export function VoiceCommandReview({ preview, initialArea, onApproved, onCancel, addNotification }) {
+export function VoiceCommandReview({ preview, area, onAreaChange, onApproved, onCancel, addNotification }) {
   const { t, codeText, errorText } = useLanguage();
   const [command, setCommand] = useState(preview);
-  const [area, setArea] = useState(initialArea);
   const [isApproving, setIsApproving] = useState(false);
 
   const updateField = (section, field, value) => {
@@ -129,7 +128,7 @@ export function VoiceCommandReview({ preview, initialArea, onApproved, onCancel,
         </p>
       )}
 
-      {command.type !== 'UNKNOWN' && <AreaChoice value={area} onChange={setArea} />}
+      {command.type !== 'UNKNOWN' && <AreaChoice value={area} onChange={onAreaChange} />}
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <button

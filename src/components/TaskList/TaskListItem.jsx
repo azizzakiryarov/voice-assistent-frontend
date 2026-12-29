@@ -12,10 +12,11 @@ import { taskDetails, taskTitle } from './taskText';
  *   task: import('./TaskSection').Task,
  *   onToggle: (id: string|number, completed: boolean) => void,
  *   onDelete: (id: string|number) => void,
- *   onAreaChange: (id: string|number, area: string) => Promise<void>
+ *   onAreaChange: (id: string|number, area: string) => Promise<void>,
+ *   isSyncing: boolean
  * }} props
  */
-export function TaskListItem({ task, onToggle, onDelete, onAreaChange }) {
+export function TaskListItem({ task, onToggle, onDelete, onAreaChange, isSyncing }) {
   const { t, codeText, formatDate } = useLanguage();
   const [isExpanded, setIsExpanded] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
@@ -111,7 +112,7 @@ export function TaskListItem({ task, onToggle, onDelete, onAreaChange }) {
             <p dir="auto" className="break-words leading-6 text-zinc-700">{task.description}</p>
           )}
           {task.area && (
-            <fieldset disabled={isMoving} className="min-w-0 max-w-sm">
+            <fieldset disabled={isMoving || isSyncing} className="min-w-0 max-w-sm">
               <AreaChoice value={isWork ? WORK : PRIVATE} onChange={changeArea} />
             </fieldset>
           )}

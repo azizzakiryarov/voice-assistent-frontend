@@ -9,6 +9,7 @@ import { MorePage } from './pages/MorePage';
 import { TasksPage } from './pages/TasksPage';
 import { TodayPage } from './pages/TodayPage';
 import { WORK } from './areas';
+import { createChangeQueue } from './changeQueue';
 import { usePage } from './usePage';
 import { useToday } from './useToday';
 import {
@@ -36,7 +37,7 @@ function App() {
   const [tasks, setTasks] = useState(null); // null until the first list has arrived
   const [notifications, setNotifications] = useState([]);
   const isSignedIn = Boolean(currentUser?.authenticated);
-  const lastChange = useRef(Promise.resolve()); // settles when every ticked or deleted task is saved
+  const [changes] = useState(createChangeQueue);
   const lastLoad = useRef(0);
 
   useEffect(() => {
@@ -87,22 +88,10 @@ function App() {
     }
   };
 
-  const saveChange = (request) => {
-    lastChange.current = Promise.allSettled([lastChange.current, request]);
-    return request;
-  };
-
-  // A list that was read before the latest change was saved would undo that change on the screen.
   const loadTasks = async () => {
     const load = ++lastLoad.current;
     try {
-      let change;
-      let loaded;
-      do {
-        change = lastChange.current;
-        await change;
-        loaded = await fetchTodos();
-      } while (change !== lastChange.current);
+      const loaded = await changes.read(fetchTodos);
       if (load === lastLoad.current) setTasks(loaded);
     } catch (error) {
       console.error('Failed to load todos:', error);
@@ -132,6 +121,7 @@ function App() {
   const handleSync = async () => {
     try {
       setIsSyncing(true);
+      await changes.allSaved(); // A task on its way out of Google would look deleted there.
       const result = await syncGoogleTasks();
       addNotification(
         t('sync.done', { imported: result.importedCount || 0, updated: result.updatedCount || 0 }),
@@ -154,7 +144,7 @@ function App() {
 
     try {
       setCompleted(!completed);
-      await saveChange(updateTodo(id, { completed: !completed }));
+      await changes.save(id, () => updateTodo(id, { completed: !completed }));
       addNotification(t(completed ? 'tasks.markedNotDone' : 'tasks.markedDone'), 'success');
     } catch (error) {
       console.error('Failed to toggle todo:', error);
@@ -167,7 +157,7 @@ function App() {
     const description = tasks.find(task => task.id === id)?.description || '';
     try {
       setTasks(prev => prev.filter(task => task.id !== id));
-      await saveChange(deleteTodo(id));
+      await changes.save(id, () => deleteTodo(id));
       const title = description.length > MAX_TITLE_LENGTH ? `${description.slice(0, MAX_TITLE_LENGTH)}...` : description;
       addNotification(t('tasks.removed', { title }), 'info');
     } catch (error) {
@@ -180,13 +170,14 @@ function App() {
   const handleAreaChange = async (id, area) => {
     try {
       const { completed } = tasks.find(task => task.id === id);
-      const saved = await saveChange(updateTodo(id, { completed, area }));
+      const saved = await changes.save(id, () => updateTodo(id, { completed, area }));
       setTasks(prev => prev && prev.map(task => (
         task.id === id ? { ...task, area: saved.area, syncStatus: saved.syncStatus } : task
       )));
       addNotification(t(saved.area === WORK ? 'area.changedToWork' : 'area.changedToPrivate'), 'success');
     } catch (error) {
       console.error('Failed to change area:', error);
+      loadTasks(); // The answer can be lost although the change was saved.
       addNotification(errorText('tasks.errors.update', error.response?.data?.message), 'error');
     }
   };
@@ -197,7 +188,7 @@ function App() {
 
   if (!isSignedIn) return <LoginPage />;
 
-  const taskActions = { onToggle: handleToggle, onDelete: handleDelete, onAreaChange: handleAreaChange };
+  const taskActions = { onToggle: handleToggle, onDelete: handleDelete, onAreaChange: handleAreaChange, isSyncing };
 
   return (
     <>

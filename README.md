@@ -17,7 +17,7 @@ begränsningar beskrivs i [backendens README](https://github.com/azizzakiryarov/
 npm ci
 npm run dev     # http://localhost:5173, API och OAuth proxas till localhost:8081
 npm run lint
-npm test        # kontrollerar språkfilerna, datum och uppdelningen av uppgifter
+npm test        # kontrollerar språkfilerna, datum, uppgiftslistan och ordningen på ändringar
 npm run build
 ```
 

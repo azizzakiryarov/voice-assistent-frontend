@@ -93,3 +93,28 @@ test('ett jobbmöte från en text syns bara som Upptagen i jobbkalendern', async
   expect(await sentRequests(request, 'POST', TASKS)).toHaveLength(0);
   expect(await sentToGoogle(request)).not.toMatch(/möte|aulan|blanketten/i);
 });
+
+test('en uppgift som bockas av medan den ändras till Jobb behåller båda ändringarna', async ({ page }) => {
+  await addTask(page, 'Ring kunden');
+  const task = page.getByRole('listitem').filter({ hasText: 'Ring kunden' });
+  await task.getByRole('button', { name: /Ring kunden/ }).click();
+
+  const sent = [];
+  let save;
+  const saving = new Promise(resolve => { save = resolve; });
+  await page.route('**/api/voice-assistent/todos/*', async route => {
+    sent.push(route.request().postDataJSON());
+    if (sent.length === 1) await saving;
+    await route.continue();
+  });
+  await task.getByRole('button', { name: 'Jobb', exact: true }).click();
+  await task.getByRole('checkbox').click();
+  await expect(task.getByRole('checkbox')).toBeChecked();
+  expect(sent).toEqual([{ completed: false, area: 'WORK' }]);
+  save();
+  await expect(page.getByText('Markerad som slutförd')).toBeVisible();
+
+  await page.reload();
+  await expect(task.getByRole('checkbox')).toBeChecked();
+  await expect(task).toContainText('Jobb · Stannar i planeraren');
+});

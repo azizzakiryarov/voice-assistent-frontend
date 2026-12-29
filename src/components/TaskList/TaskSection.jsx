@@ -17,7 +17,8 @@ import { TaskListItem } from './TaskListItem';
  *   tasks: Task[],
  *   onToggle: (id: string|number, completed: boolean) => void,
  *   onDelete: (id: string|number) => void,
- *   onAreaChange: (id: string|number, area: string) => Promise<void>
+ *   onAreaChange: (id: string|number, area: string) => Promise<void>,
+ *   isSyncing: boolean
  * }} props
  */
 export function TaskSection({ title, tasks, ...taskActions }) {
