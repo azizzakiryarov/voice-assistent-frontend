@@ -8,6 +8,7 @@ import { TaskListItem } from './TaskListItem';
  * @property {boolean} completed
  * @property {string|null|undefined} dueDate
  * @property {string|null|undefined} syncStatus
+ * @property {number|null|undefined} priority 1 to 5 for the most important tasks of the day
  * @property {'PRIVATE'|'WORK'|undefined} area
  */
 

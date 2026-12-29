@@ -220,6 +220,14 @@ export const updateTodo = async (id, updates) => {
   });
 };
 
+// The first task is the most important. Tasks from other days are moved to the day, also in Google.
+export const choosePriorities = async (day, todoIds) => {
+  return axiosRetry(async () => {
+    const response = await apiClient.put(`/days/${day}/priorities`, { todoIds }, { timeout: 60000 });
+    return response.data;
+  });
+};
+
 export const deleteTodo = async (id) => {
   return axiosRetry(async () => {
     await apiClient.delete(`/todos/${id}`);

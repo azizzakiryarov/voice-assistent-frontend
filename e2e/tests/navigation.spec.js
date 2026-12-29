@@ -36,7 +36,7 @@ test('en uppgift hamnar på rätt dag i I dag, Uppgifter och Kalender', async ({
 
   await expect(page.getByText('0 av 1 klara')).toBeVisible();
   await expect(page.getByText('Ring verkstaden')).toHaveCount(0);
-  await page.getByRole('checkbox', { name: 'Markera som slutförd' }).click();
+  await page.getByRole('button', { name: 'Klar', exact: true }).click();
   await expect(page.getByText('1 av 1 klara')).toBeVisible();
 
   await openPage(page, 'tasks');
@@ -71,8 +71,7 @@ test('Lägg till går att använda med bara tangentbordet', async ({ page }) => 
   await page.keyboard.type('Vattna blommorna');
   await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();
-  const checkbox = page.getByRole('checkbox', { name: 'Markera som slutförd' });
-  await checkbox.focus();
+  await page.getByRole('button', { name: 'Klar', exact: true }).focus();
   await page.keyboard.press('Space');
   await expect(page.getByRole('checkbox', { name: 'Markera som ej slutförd' })).toBeVisible();
 });

@@ -8,10 +8,13 @@ export function createChangeQueue() {
   return {
     allSaved,
 
-    save(id, request) {
+    // One task id, or a list of ids for a change that touches several tasks.
+    save(ids, request) {
       count += 1;
-      const result = (latest.get(id) ?? Promise.resolve()).then(request);
-      latest.set(id, result.catch(() => {}));
+      const changed = [ids].flat();
+      const result = Promise.all(changed.map(id => latest.get(id))).then(() => request());
+      const settled = result.catch(() => {});
+      changed.forEach(id => latest.set(id, settled));
       return result;
     },
 

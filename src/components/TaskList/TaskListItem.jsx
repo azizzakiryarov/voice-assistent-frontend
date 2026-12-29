@@ -78,7 +78,7 @@ export function TaskListItem({ task, onToggle, onDelete, onAreaChange, isSyncing
             <bdi>{taskTitle(task) || t('tasks.untitled')}</bdi>
           </p>
           {information && <p className="break-words text-sm text-zinc-600">{information}</p>}
-          {hasDueDate && (
+          {hasDueDate && task.dueDate !== today() && (
             <p className={`mt-0.5 flex items-center gap-1 text-sm ${overdue ? 'font-medium text-rose-700' : 'text-zinc-600'}`}>
               <Calendar className="h-4 w-4" aria-hidden="true" />
               {formatDate(task.dueDate)}
