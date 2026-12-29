@@ -1,7 +1,9 @@
 import { Calendar, Check, List, MoreHorizontal, Plus } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 
-const LINK_STYLE = 'flex flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-center text-[13px] font-medium leading-tight '
+// A word that is too long for its fifth of a narrow phone is divided, so that no language breaks the bar.
+const LINK_STYLE = 'flex min-w-0 flex-col items-center gap-0.5 rounded-xl py-1.5 text-center text-[13px] font-medium leading-tight '
+  + 'hyphens-auto [overflow-wrap:anywhere] '
   + 'md:flex-row md:gap-3.5 md:px-4 md:py-3 md:text-start md:text-lg';
 
 function PageLink({ page, icon, label, isCurrent }) {
