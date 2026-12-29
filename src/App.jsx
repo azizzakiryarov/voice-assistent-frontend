@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AddDialog } from './components/AddDialog';
 import { Navigation } from './components/Navigation';
 import { Notifications } from './components/Notifications';
@@ -9,6 +9,7 @@ import { MorePage } from './pages/MorePage';
 import { TasksPage } from './pages/TasksPage';
 import { TodayPage } from './pages/TodayPage';
 import { usePage } from './usePage';
+import { useToday } from './useToday';
 import {
   createTodo,
   deleteTodo,
@@ -25,6 +26,7 @@ const MAX_TITLE_LENGTH = 20;
 function App() {
   const { t, errorText } = useLanguage();
   const page = usePage();
+  const today = useToday();
   const [currentUser, setCurrentUser] = useState(null);
   const [syncStatus, setSyncStatus] = useState(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
@@ -33,6 +35,8 @@ function App() {
   const [tasks, setTasks] = useState(null); // null until the first list has arrived
   const [notifications, setNotifications] = useState([]);
   const isSignedIn = Boolean(currentUser?.authenticated);
+  const lastChange = useRef(Promise.resolve()); // settles when every ticked or deleted task is saved
+  const lastLoad = useRef(0);
 
   useEffect(() => {
     loadCurrentUser();
@@ -82,9 +86,23 @@ function App() {
     }
   };
 
+  const saveChange = (request) => {
+    lastChange.current = Promise.allSettled([lastChange.current, request]);
+    return request;
+  };
+
+  // A list that was read before the latest change was saved would undo that change on the screen.
   const loadTasks = async () => {
+    const load = ++lastLoad.current;
     try {
-      setTasks(await fetchTodos());
+      let change;
+      let loaded;
+      do {
+        change = lastChange.current;
+        await change;
+        loaded = await fetchTodos();
+      } while (change !== lastChange.current);
+      if (load === lastLoad.current) setTasks(loaded);
     } catch (error) {
       console.error('Failed to load todos:', error);
       setTasks(prev => prev ?? []);
@@ -95,12 +113,19 @@ function App() {
   const handleLogout = async () => {
     try {
       await logout();
-    } finally {
-      setCurrentUser({ authenticated: false });
-      setTasks(null);
-      setSyncStatus(null);
-      window.location.hash = '';
+    } catch (error) {
+      console.error('Failed to log out:', error);
+      // The session may be gone already. If not, the person has to know that they are still signed in.
+      const user = await fetchCurrentUser().catch(() => null);
+      if (user?.authenticated !== false) {
+        addNotification(t('auth.logoutFailed'), 'error');
+        return;
+      }
     }
+    setCurrentUser({ authenticated: false });
+    setTasks(null);
+    setSyncStatus(null);
+    window.location.hash = '';
   };
 
   const handleSync = async () => {
@@ -123,12 +148,12 @@ function App() {
 
   const handleToggle = async (id, completed) => {
     const setCompleted = (value) => {
-      setTasks(prev => prev.map(task => (task.id === id ? { ...task, completed: value } : task)));
+      setTasks(prev => prev && prev.map(task => (task.id === id ? { ...task, completed: value } : task)));
     };
 
     try {
       setCompleted(!completed);
-      await updateTodo(id, { completed: !completed });
+      await saveChange(updateTodo(id, { completed: !completed }));
       addNotification(t(completed ? 'tasks.markedNotDone' : 'tasks.markedDone'), 'success');
     } catch (error) {
       console.error('Failed to toggle todo:', error);
@@ -141,7 +166,7 @@ function App() {
     const description = tasks.find(task => task.id === id)?.description || '';
     try {
       setTasks(prev => prev.filter(task => task.id !== id));
-      await deleteTodo(id);
+      await saveChange(deleteTodo(id));
       const title = description.length > MAX_TITLE_LENGTH ? `${description.slice(0, MAX_TITLE_LENGTH)}...` : description;
       addNotification(t('tasks.removed', { title }), 'info');
     } catch (error) {
@@ -168,10 +193,10 @@ function App() {
         <Navigation page={page} onAdd={() => setIsAdding(true)} />
         <main className="min-w-0 max-w-6xl flex-1 px-5 pb-32 pt-5 md:px-11 md:pb-16 md:pt-9">
           {!tasks && page !== 'more' && <p className="text-zinc-600">{t('tasks.loading')}</p>}
-          {tasks && page === 'today' && <TodayPage tasks={tasks} taskActions={taskActions} />}
-          {tasks && page === 'calendar' && <CalendarPage tasks={tasks} />}
+          {tasks && page === 'today' && <TodayPage today={today} tasks={tasks} taskActions={taskActions} />}
+          {tasks && page === 'calendar' && <CalendarPage today={today} tasks={tasks} />}
           {tasks && page === 'tasks' && (
-            <TasksPage tasks={tasks} taskActions={taskActions} onSync={handleSync} isSyncing={isSyncing} />
+            <TasksPage today={today} tasks={tasks} taskActions={taskActions} onSync={handleSync} isSyncing={isSyncing} />
           )}
           {page === 'more' && <MorePage user={currentUser} syncStatus={syncStatus} onLogout={handleLogout} />}
         </main>

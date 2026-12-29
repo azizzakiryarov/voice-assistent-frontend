@@ -167,7 +167,7 @@ export function TextAnalysisPanel({ onReady, onApproved, addNotification }) {
   };
 
   return (
-    <div className="space-y-4">
+    <fieldset disabled={isApproving} className="min-w-0 space-y-4">
       <form onSubmit={handleAnalyze} className="space-y-3">
         <div className="flex items-center gap-2">
           <FileText className="h-5 w-5 text-teal-700" />
@@ -439,7 +439,7 @@ export function TextAnalysisPanel({ onReady, onApproved, addNotification }) {
             <button
               type="button"
               onClick={approveSelected}
-              disabled={isApproving || selectedCount === 0}
+              disabled={selectedCount === 0}
               className="flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white transition-colors hover:bg-emerald-700 disabled:bg-zinc-300"
             >
               {isApproving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
@@ -456,6 +456,6 @@ export function TextAnalysisPanel({ onReady, onApproved, addNotification }) {
           </div>
         </div>
       )}
-    </div>
+    </fieldset>
   );
 }

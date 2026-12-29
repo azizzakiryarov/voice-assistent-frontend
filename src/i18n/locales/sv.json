@@ -12,7 +12,8 @@
   "auth": {
     "intro": "Logga in med Google för att hantera dina todos, möten och synkronisering.",
     "login": "Logga in med Google",
-    "logout": "Logga ut"
+    "logout": "Logga ut",
+    "logoutFailed": "Det gick inte att logga ut. Du är fortfarande inloggad. Försök igen."
   },
   "common": {
     "add": "Lägg till",

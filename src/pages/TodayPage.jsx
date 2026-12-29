@@ -1,20 +1,18 @@
 import { PageHeader } from '../components/PageHeader';
 import { TaskSection } from '../components/TaskList/TaskSection';
-import { today } from '../dates';
 import { useLanguage } from '../i18n/LanguageContext';
 import { groupTasks } from '../tasks';
 
-export function TodayPage({ tasks, taskActions }) {
+export function TodayPage({ today, tasks, taskActions }) {
   const { t, formatDate } = useLanguage();
-  const day = today();
-  const groups = groupTasks(tasks, day);
-  const doneToday = groups.done.filter(task => task.dueDate === day);
+  const groups = groupTasks(tasks, today);
+  const doneToday = groups.done.filter(task => task.dueDate === today);
   const total = groups.today.length + doneToday.length;
 
   return (
     <>
       <PageHeader
-        title={formatDate(day, { weekday: 'long', day: 'numeric', month: 'long' })}
+        title={formatDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}
         subtitle={total > 0 && t('today.progress', { done: doneToday.length, total })}
       />
       <div className="max-w-2xl space-y-8">

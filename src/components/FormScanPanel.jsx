@@ -142,7 +142,7 @@ export function FormScanPanel({ onReady, onApproved, addNotification }) {
   };
 
   return (
-    <section className="space-y-4">
+    <fieldset disabled={isApproving} className="min-w-0 space-y-4">
       <div>
         <div className="flex items-center gap-2">
           <Camera className="h-5 w-5 text-teal-700" />
@@ -235,13 +235,13 @@ export function FormScanPanel({ onReady, onApproved, addNotification }) {
           )}
 
           <div className="flex flex-col gap-2 sm:flex-row">
-            <button type="button" onClick={approve} disabled={isApproving || suggestedCount === 0} className="min-h-10 flex-1 rounded-lg bg-emerald-600 px-4 text-sm font-medium text-white hover:bg-emerald-700 disabled:bg-zinc-300">
+            <button type="button" onClick={approve} disabled={suggestedCount === 0} className="min-h-10 flex-1 rounded-lg bg-emerald-600 px-4 text-sm font-medium text-white hover:bg-emerald-700 disabled:bg-zinc-300">
               {isApproving ? t('common.creating') : t('scan.approve', { number: suggestedCount })}
             </button>
-            <button type="button" onClick={cancel} disabled={isApproving} className="min-h-10 flex-1 rounded-lg border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50">{t('scan.cancel')}</button>
+            <button type="button" onClick={cancel} className="min-h-10 flex-1 rounded-lg border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50">{t('scan.cancel')}</button>
           </div>
         </div>
       )}
-    </section>
+    </fieldset>
   );
 }

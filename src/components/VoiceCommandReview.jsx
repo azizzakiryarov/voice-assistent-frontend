@@ -41,7 +41,7 @@ export function VoiceCommandReview({ preview, onApproved, onCancel, addNotificat
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border border-teal-200 bg-teal-50 p-4">
+    <fieldset disabled={isApproving} className="min-w-0 space-y-3 rounded-2xl border border-teal-200 bg-teal-50 p-4">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-semibold text-zinc-950">{t('voice.review')}</h3>
         <span className="rounded-full border border-teal-200 bg-white px-2 py-1 text-xs font-medium text-teal-700">
@@ -125,7 +125,7 @@ export function VoiceCommandReview({ preview, onApproved, onCancel, addNotificat
         <button
           type="button"
           onClick={approve}
-          disabled={isApproving || command.type === 'UNKNOWN'}
+          disabled={command.type === 'UNKNOWN'}
           className="min-h-10 flex-1 rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white transition-colors hover:bg-emerald-700 disabled:bg-zinc-300"
         >
           {t(isApproving ? 'common.saving' : 'common.approve')}
@@ -138,6 +138,6 @@ export function VoiceCommandReview({ preview, onApproved, onCancel, addNotificat
           {t('common.cancel')}
         </button>
       </div>
-    </div>
+    </fieldset>
   );
 }

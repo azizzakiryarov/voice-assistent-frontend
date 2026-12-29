@@ -7,7 +7,12 @@ import { login, openAdd, openPage, resetGoogleRequests, sentRequests, uniqueUser
 // approval and the mirror to Google Tasks. The browser's own audio capture is not covered.
 async function useRecordedAudio(page) {
   await page.addInitScript(() => {
-    navigator.mediaDevices.getUserMedia = async () => new MediaStream();
+    window.microphones = [];
+    navigator.mediaDevices.getUserMedia = async () => {
+      const microphone = { isOn: true, stop() { this.isOn = false; } };
+      window.microphones.push(microphone);
+      return { getTracks: () => [microphone] };
+    };
     window.MediaRecorder = class {
       static isTypeSupported(type) {
         return type === 'audio/webm';
@@ -32,6 +37,8 @@ async function useRecordedAudio(page) {
   });
 }
 
+const microphonesOn = (page) => page.evaluate(() => window.microphones.filter(({ isOn }) => isOn).length);
+
 test('ett röstkommando granskas, godkänns och blir en uppgift i Google Tasks', async ({ page, request }) => {
   await resetGoogleRequests(request);
   await useRecordedAudio(page);
@@ -42,6 +49,7 @@ test('ett röstkommando granskas, godkänns och blir en uppgift i Google Tasks',
   await expect(page.getByText('Spelar in...')).toBeVisible();
   await page.waitForTimeout(1500);
   await page.getByRole('button', { name: 'Stoppa inspelning' }).click();
+  expect(await microphonesOn(page)).toBe(0);
 
   // Whisper transcribes, Ollama interprets, and nothing is saved before approval.
   await expect(page.getByRole('heading', { name: 'Granska röstkommando' })).toBeVisible({ timeout: 30000 });
@@ -57,4 +65,45 @@ test('ett röstkommando granskas, godkänns och blir en uppgift i Google Tasks',
   await expect(page.getByRole('listitem').filter({ hasText: 'Köpa mjölk' })).toBeVisible();
   const created = await sentRequests(request, 'POST', '/tasks/v1/lists/@default/tasks');
   expect(created.map(entry => entry.body.title)).toEqual(['Köpa mjölk']);
+});
+
+test('mikrofonen stängs av och inspelningen kastas när rutan stängs', async ({ page, request }) => {
+  await resetGoogleRequests(request);
+  await useRecordedAudio(page);
+  await login(page, uniqueUser('mikrofon'));
+
+  const dialog = await openAdd(page);
+  await dialog.getByRole('button', { name: 'Spela in röstkommando' }).click();
+  await expect(dialog.getByText('Spelar in...')).toBeVisible();
+  expect(await microphonesOn(page)).toBe(1);
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  expect(await microphonesOn(page)).toBe(0);
+  await openAdd(page);
+  await expect(dialog.getByRole('button', { name: 'Spela in röstkommando' })).toBeEnabled();
+  await expect(dialog.getByText('Spelar in...')).toHaveCount(0);
+  expect(await sentRequests(request, 'POST', '/whisper/v1/audio/transcriptions')).toHaveLength(0);
+});
+
+test('ett röstkommando som blir klart när något annat visas väntar på granskning', async ({ page }) => {
+  await useRecordedAudio(page);
+  await login(page, uniqueUser('rostvantar'));
+  let answer;
+  const answering = new Promise(resolve => { answer = resolve; });
+  await page.route('**/voice-command/preview', async route => {
+    await answering;
+    await route.continue();
+  });
+
+  const dialog = await openAdd(page);
+  await dialog.getByRole('button', { name: 'Spela in röstkommando' }).click();
+  await dialog.getByRole('button', { name: 'Stoppa inspelning' }).click();
+  await dialog.getByRole('button', { name: 'Text', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Stäng' }).click();
+  answer();
+  await expect(page.getByText('Röstkommando redo för granskning')).toBeVisible({ timeout: 30000 });
+
+  await page.getByRole('navigation').getByRole('button', { name: 'Lägg till' }).click();
+  await expect(dialog.getByRole('heading', { name: 'Granska röstkommando' })).toBeVisible();
 });

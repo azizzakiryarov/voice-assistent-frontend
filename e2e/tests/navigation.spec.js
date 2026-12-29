@@ -88,3 +88,75 @@ test('en analys fortsätter när rutan stängs, och förslagen väntar när den 
   await page.getByRole('navigation').getByRole('button', { name: 'Lägg till' }).click();
   await expect(dialog.getByRole('button', { name: /Godkänn valda/ })).toBeVisible();
 });
+
+test('ett sparande som misslyckas behåller texten, och Escape stänger fortfarande', async ({ page }) => {
+  const todos = '**/api/voice-assistent/todos';
+  await page.route(todos, route => (route.request().method() === 'POST' ? route.fulfill({ status: 500 }) : route.continue()));
+  const dialog = await openAdd(page);
+  const title = dialog.getByPlaceholder('Vad ska du göra?');
+  await title.fill('Ring mormor');
+  await dialog.getByRole('button', { name: 'Spara' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Kunde inte skapa att göra-post')).toBeVisible();
+  await expect(title).toHaveValue('Ring mormor');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
+
+test('det som skrivs under tiden något sparas försvinner inte', async ({ page }) => {
+  let save;
+  const saving = new Promise(resolve => { save = resolve; });
+  await page.route('**/api/voice-assistent/todos', async route => {
+    if (route.request().method() === 'POST') await saving;
+    await route.continue();
+  });
+  const dialog = await openAdd(page);
+  await dialog.getByPlaceholder('Vad ska du göra?').fill('Köp kaffe');
+  await dialog.getByRole('button', { name: 'Spara' }).click();
+  await dialog.getByRole('button', { name: 'Text', exact: true }).click();
+  const text = dialog.getByPlaceholder('Klistra in mejlet eller texten här...');
+  await text.fill('Föräldramöte på torsdag');
+  save();
+
+  await expect(page.getByRole('main').getByText('Köp kaffe')).toBeAttached();
+  await expect(text).toBeVisible();
+  await expect(text).toHaveValue('Föräldramöte på torsdag');
+});
+
+test('en bockad uppgift hoppar inte tillbaka när en äldre lista kommer fram', async ({ page }) => {
+  await addTask(page, 'Betala räkningen');
+  await openPage(page, 'tasks');
+
+  let deliver;
+  const delivery = new Promise(resolve => { deliver = resolve; });
+  let listWasRead;
+  const reading = new Promise(resolve => { listWasRead = resolve; });
+  await page.route('**/api/voice-assistent/todos', async route => {
+    const response = await route.fetch();
+    listWasRead();
+    await delivery;
+    await route.fulfill({ response });
+  });
+  await page.getByRole('button', { name: 'Synka Google Tasks' }).click();
+  await reading;
+  await page.getByRole('checkbox', { name: 'Markera som slutförd' }).first().click();
+  await expect(page.getByText('Markerad som slutförd')).toBeVisible();
+  deliver();
+
+  await expect(page.getByText('Uppgift skapad i Google')).toBeVisible(); // the list from after the sync
+  await expect(page.getByRole('heading', { name: 'Klara' }).locator('..')).toContainText('Betala räkningen');
+});
+
+test('en app som är öppen över midnatt visar den nya dagen', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-03-04T23:50:00+01:00') });
+  await page.reload();
+  await expect(heading(page)).toHaveText('torsdag 4 mars');
+  await addTask(page, 'Vattna blommorna');
+  await expect(page.getByText('0 av 1 klara')).toBeVisible();
+  await page.clock.runFor(10000); // Until the message about the new task is gone and the page is at rest.
+  await expect(page.getByText('Ny att göra-post har skapats')).toHaveCount(0);
+
+  await page.clock.fastForward('20:00');
+  await expect(heading(page)).toHaveText('fredag 5 mars');
+  await expect(page.getByRole('heading', { name: 'Försenade' }).locator('..')).toContainText('Vattna blommorna');
+});

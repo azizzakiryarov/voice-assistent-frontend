@@ -12,7 +12,8 @@
   "auth": {
     "intro": "Sign in with Google to manage your tasks, meetings and sync.",
     "login": "Sign in with Google",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "logoutFailed": "Could not sign out. You are still signed in. Try again."
   },
   "common": {
     "add": "Add",

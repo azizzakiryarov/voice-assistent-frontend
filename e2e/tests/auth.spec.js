@@ -31,3 +31,16 @@ test('en användare ser inte en annan användares uppgifter', async ({ page, bro
   await expect(otherPage.getByText('Privat uppgift')).toHaveCount(0);
   await otherContext.close();
 });
+
+test('den som inte kunde loggas ut får veta det och är kvar', async ({ page }) => {
+  await login(page, uniqueUser('kvar'));
+  await openPage(page, 'more');
+  await page.route('**/logout', route => route.abort());
+  await page.getByRole('button', { name: 'Logga ut' }).click();
+  await expect(page.getByText('Det gick inte att logga ut. Du är fortfarande inloggad. Försök igen.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Logga ut' })).toBeVisible();
+
+  await page.unroute('**/logout');
+  await page.getByRole('button', { name: 'Logga ut' }).click();
+  await expect(page.getByRole('button', { name: 'Logga in med Google' })).toBeVisible();
+});

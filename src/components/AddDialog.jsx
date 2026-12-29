@@ -13,8 +13,13 @@ const WAYS = ['task', 'text', 'photo'];
 export function AddDialog({ isOpen, onClose, onCreate, onApproved, addNotification }) {
   const { t } = useLanguage();
   const [way, setWay] = useState('task');
-  const [waitingReview, setWaitingReview] = useState(null);
+  const [waiting, setWaiting] = useState([]); // ways with a review that the person has not seen yet
   const dialog = useRef(null);
+  const shownWay = useRef(null); // what is on the screen now, for work that ends much later
+
+  useEffect(() => {
+    shownWay.current = isOpen ? way : null;
+  }, [isOpen, way]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -29,32 +34,41 @@ export function AddDialog({ isOpen, onClose, onCreate, onApproved, addNotificati
     };
   }, [isOpen]);
 
-  // A review that got ready while the dialog was closed is what the person sees when opening it.
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const closeOnEscape = (event) => event.key === 'Escape' && onClose();
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [isOpen, onClose]);
+
+  const show = (nextWay) => {
+    setWay(nextWay);
+    setWaiting(prev => prev.filter(value => value !== nextWay));
+  };
+
+  // A review that got ready out of sight is what the person sees when opening the dialog.
   const [wasOpen, setWasOpen] = useState(isOpen);
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
-    if (isOpen && waitingReview) {
-      setWay(waitingReview);
-      setWaitingReview(null);
-    }
+    if (isOpen) show(waiting[0] ?? way);
   }
 
-  const finish = () => {
-    setWay('task');
-    onClose();
+  const handleReady = (readyWay) => {
+    if (shownWay.current !== readyWay) setWaiting(prev => [...prev, readyWay]);
   };
 
-  const finishAnalysis = () => {
-    setWaitingReview(null);
+  // Saving takes a while. The dialog stays open if the person has gone on with something else in it.
+  const handleSaved = (savedWay) => {
     onApproved();
-    finish();
+    if (shownWay.current && shownWay.current !== savedWay) return;
+    setWay('task');
+    onClose();
   };
 
   return (
     <div
       hidden={!isOpen}
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
-      onKeyDown={(event) => event.key === 'Escape' && onClose()}
       className="fixed inset-0 z-30 bg-black/60 [&:not([hidden])]:grid items-end md:items-center"
     >
       <div
@@ -80,25 +94,32 @@ export function AddDialog({ isOpen, onClose, onCreate, onApproved, addNotificati
         <ChoiceBar
           label={t('add.way')}
           value={way}
-          onChange={setWay}
+          onChange={show}
           options={WAYS.map(value => ({ value, label: t(`add.ways.${value}`) }))}
         />
 
         <div hidden={way !== 'task'}>
           <AddTask
+            isShown={isOpen && way === 'task'}
             onCreate={onCreate}
-            onDone={() => {
-              onApproved();
-              finish();
-            }}
+            onReady={() => handleReady('task')}
+            onSaved={() => handleSaved('task')}
             addNotification={addNotification}
           />
         </div>
         <div hidden={way !== 'text'}>
-          <TextAnalysisPanel onReady={() => setWaitingReview('text')} onApproved={finishAnalysis} addNotification={addNotification} />
+          <TextAnalysisPanel
+            onReady={() => handleReady('text')}
+            onApproved={() => handleSaved('text')}
+            addNotification={addNotification}
+          />
         </div>
         <div hidden={way !== 'photo'}>
-          <FormScanPanel onReady={() => setWaitingReview('photo')} onApproved={finishAnalysis} addNotification={addNotification} />
+          <FormScanPanel
+            onReady={() => handleReady('photo')}
+            onApproved={() => handleSaved('photo')}
+            addNotification={addNotification}
+          />
         </div>
       </div>
     </div>

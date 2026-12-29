@@ -2,15 +2,15 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { taskTitle } from '../components/TaskList/taskText';
-import { addDays, today, weekNumber, weekOf } from '../dates';
+import { addDays, weekNumber, weekOf } from '../dates';
 import { useLanguage } from '../i18n/LanguageContext';
 
 const ARROW_STYLE = 'grid h-11 w-11 place-items-center rounded-full bg-zinc-100 transition-colors hover:bg-zinc-200';
 
-export function CalendarPage({ tasks }) {
+export function CalendarPage({ today, tasks }) {
   const { t, locale, formatDate, formatNumber } = useLanguage();
-  const currentDay = today();
-  const [shownDay, setShownDay] = useState(currentDay);
+  const [chosenDay, setChosenDay] = useState(null); // null follows today
+  const shownDay = chosenDay ?? today;
   const week = weekOf(shownDay, locale);
   const dayAndMonth = { day: 'numeric', month: 'long' };
 
@@ -21,17 +21,17 @@ export function CalendarPage({ tasks }) {
         subtitle={t('calendar.week', { number: weekNumber(week[3]) })}
       />
       <div className="mb-5 flex items-center gap-2.5">
-        <button type="button" onClick={() => setShownDay(addDays(shownDay, -7))} aria-label={t('calendar.previous')} className={ARROW_STYLE}>
+        <button type="button" onClick={() => setChosenDay(addDays(shownDay, -7))} aria-label={t('calendar.previous')} className={ARROW_STYLE}>
           <ChevronLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
         </button>
         <button
           type="button"
-          onClick={() => setShownDay(currentDay)}
+          onClick={() => setChosenDay(null)}
           className="min-h-11 rounded-full bg-zinc-100 px-5 font-medium transition-colors hover:bg-zinc-200"
         >
           {t('nav.today')}
         </button>
-        <button type="button" onClick={() => setShownDay(addDays(shownDay, 7))} aria-label={t('calendar.next')} className={ARROW_STYLE}>
+        <button type="button" onClick={() => setChosenDay(addDays(shownDay, 7))} aria-label={t('calendar.next')} className={ARROW_STYLE}>
           <ChevronRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
         </button>
       </div>
@@ -42,12 +42,12 @@ export function CalendarPage({ tasks }) {
           return (
             <li
               key={day}
-              aria-current={day === currentDay ? 'date' : undefined}
+              aria-current={day === today ? 'date' : undefined}
               className="grid min-w-0 grid-cols-[4rem_minmax(0,1fr)] gap-2.5 border-t border-zinc-200 py-3 xl:block"
             >
-              <h2 className={`text-sm font-normal xl:mb-3 ${day === currentDay ? 'text-accent' : 'text-zinc-600'}`}>
+              <h2 className={`text-sm font-normal xl:mb-3 ${day === today ? 'text-accent' : 'text-zinc-600'}`}>
                 {formatDate(day, { weekday: 'short' })}
-                <span className={`block text-2xl font-bold leading-tight ${day === currentDay ? '' : 'text-zinc-950'}`}>
+                <span className={`block text-2xl font-bold leading-tight ${day === today ? '' : 'text-zinc-950'}`}>
                   {formatNumber(Number(day.slice(8)))}
                 </span>
               </h2>

@@ -27,7 +27,7 @@ const formatDuration = (milliseconds) => {
   return `${minutes}:${seconds}`;
 };
 
-export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
+export function VoiceRecorder({ isShown, onRecordingComplete, onPreviewReceived }) {
   const { t, errorText, language } = useLanguage();
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -47,6 +47,7 @@ export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
   const voiceLanguage = isVoiceLanguage(chosenVoiceLanguage) ? chosenVoiceLanguage : defaultVoiceLanguage;
   const mediaRecorder = useRef(null);
   const mediaStream = useRef(null);
+  const isShownNow = useRef(false);
   const chunks = useRef([]);
 
   // Kontrollera support vid första renderingen
@@ -111,18 +112,20 @@ export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
     }
   };
 
+  // The microphone is never on where the person can't see it: hiding the recorder discards the recording.
   useEffect(() => {
+    isShownNow.current = isShown;
     return () => {
+      isShownNow.current = false;
       if (mediaRecorder.current && mediaRecorder.current.state !== 'inactive') {
+        mediaRecorder.current.onstop = null;
         mediaRecorder.current.stop();
       }
-
-      if (mediaStream.current) {
-        mediaStream.current.getTracks().forEach(track => track.stop());
-        mediaStream.current = null;
-      }
+      mediaStream.current?.getTracks().forEach(track => track.stop());
+      mediaStream.current = null;
+      setIsRecording(false);
     };
-  }, []);
+  }, [isShown]);
 
   const startRecording = async () => {
     if (!isSupported) {
@@ -141,6 +144,10 @@ export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
           sampleRate: 44100
         } 
       });
+      if (!isShownNow.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       mediaStream.current = stream;
       
       console.log('Mikrofon tillgång beviljad');
@@ -169,6 +176,7 @@ export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
 
       mediaRecorder.current.onstop = async () => {
         console.log('Inspelning stoppad, processerar...');
+        stream.getTracks().forEach(track => track.stop());
         const processingStart = Date.now();
         setProcessingStartedAt(processingStart);
         setProcessingRemainingMs(VOICE_RECORDING_TIMEOUT_MS);

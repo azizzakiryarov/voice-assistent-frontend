@@ -1,13 +1,12 @@
 import { RefreshCw } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { TaskSection } from '../components/TaskList/TaskSection';
-import { today } from '../dates';
 import { useLanguage } from '../i18n/LanguageContext';
 import { groupTasks } from '../tasks';
 
-export function TasksPage({ tasks, taskActions, onSync, isSyncing }) {
+export function TasksPage({ today, tasks, taskActions, onSync, isSyncing }) {
   const { t } = useLanguage();
-  const groups = groupTasks(tasks, today());
+  const groups = groupTasks(tasks, today);
   const openCount = tasks.length - groups.done.length;
 
   return (
