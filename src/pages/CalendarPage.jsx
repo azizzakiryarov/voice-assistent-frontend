@@ -114,7 +114,7 @@ export function CalendarPage({ today, tasks, calendarVersion }) {
                     </span>
                   </li>
                 ))}
-                {isEmpty && calendar.isLoaded && <li className="py-2 text-zinc-600 xl:text-sm">{t('calendar.nothing')}</li>}
+                {isEmpty && calendar.isComplete && <li className="py-2 text-zinc-600 xl:text-sm">{t('calendar.nothing')}</li>}
               </ul>
             </li>
           );

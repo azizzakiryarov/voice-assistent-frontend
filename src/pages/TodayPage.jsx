@@ -79,7 +79,7 @@ export function TodayPage({ today, tasks, taskActions, onChoose, calendarVersion
               />
             ))}
           </ul>
-          {calendar.isLoaded && events.length === 0 && <p className="text-zinc-600">{t('calendar.nothing')}</p>}
+          {calendar.isComplete && events.length === 0 && <p className="text-zinc-600">{t('calendar.nothing')}</p>}
         </section>
 
         <div className="space-y-8">

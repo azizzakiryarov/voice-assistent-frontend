@@ -67,7 +67,18 @@ test('uppgifterna syns fast Google inte svarar, och det går att försöka igen'
   await expect(page.getByText('Inget inplanerat')).toHaveCount(0);
 
   await page.unroute(CALENDAR_API);
+  let answer;
+  const isAnswering = new Promise(resolve => {
+    answer = resolve;
+  });
+  await page.route(CALENDAR_API, async route => {
+    await isAnswering;
+    await route.continue();
+  });
   await page.getByRole('button', { name: 'Försök igen' }).click();
+  await expect(page.getByText('Hämtar dina kalendrar...')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Försök igen' })).toHaveCount(0);
+  answer();
   await expect(day(page, 16)).toContainText('Tandläkare');
   await expect(page.getByText(/Kunde inte hämta/)).toHaveCount(0);
 });
@@ -86,6 +97,8 @@ test('en kalender som inte går att läsa nämns, och de andra visas', async ({ 
 
   await expect(page.getByText(/Det här kunde inte hämtas:.*Hemma hos oss/)).toBeVisible();
   await expect(day(page, 16)).toContainText('Tandläkare');
+  // Something in the missing calendar may be planned on the other days.
+  await expect(page.getByText('Inget inplanerat')).toHaveCount(0);
 });
 
 test('något som ändrats i Google syns när man kommer tillbaka till appen', async ({ page }) => {
@@ -100,4 +113,13 @@ test('något som ändrats i Google syns när man kommer tillbaka till appen', as
   });
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(day(page, 16)).toContainText('Tandläkare med Ali');
+
+  // The phone may not be online yet when the app is shown again.
+  await page.route(CALENDAR_API, route => route.abort());
+  const failure = page.waitForEvent('console', message => message.text().startsWith('Failed to load the calendar'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await failure;
+  await page.evaluate(() => new Promise(requestAnimationFrame)); // the answer to it, if any, is on the page
+  await expect(day(page, 16)).toContainText('Tandläkare med Ali');
+  await expect(page.getByText(/Kunde inte hämta/)).toHaveCount(0);
 });

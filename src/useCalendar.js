@@ -8,6 +8,12 @@ export function useCalendar(from, to, version) {
   const [attempt, setAttempt] = useState(0);
   const days = `${from}/${to}`;
   const load = () => setAttempt(previous => previous + 1);
+  const retry = () => {
+    // Without the old answer and error it shows that something is happening, and there is nothing to press twice.
+    setAnswer(previous => previous && { ...previous, days: null });
+    setError(null);
+    load();
+  };
 
   // The person may have changed something in Google Calendar in the meantime.
   useEffect(() => {
@@ -35,15 +41,17 @@ export function useCalendar(from, to, version) {
   }, [from, to, days, version, attempt]);
 
   const isLoaded = answer?.days === days;
-  const currentError = error?.days === days ? error : null;
+  // When the app is shown again the phone may not be online yet. What is already shown is then kept as it is.
+  const currentError = !isLoaded && error?.days === days ? error : null;
   return {
     // The calendars are the same every week, so they stay while the next week is loading.
     calendars: answer?.calendars ?? [],
     events: isLoaded ? answer.events : [],
     unavailable: isLoaded ? answer.unavailable : [],
-    isLoaded,
+    // Only then can a day without events be called free.
+    isComplete: isLoaded && answer.unavailable.length === 0,
     isLoading: !isLoaded && !currentError,
     error: currentError,
-    retry: load,
+    retry,
   };
 }
