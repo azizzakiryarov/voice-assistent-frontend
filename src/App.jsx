@@ -13,6 +13,7 @@ import { createChangeQueue } from './changeQueue';
 import { usePage } from './usePage';
 import { useToday } from './useToday';
 import {
+  choosePriorities,
   createTodo,
   deleteTodo,
   fetchCurrentUser,
@@ -61,7 +62,11 @@ function App() {
   }, [notifications]);
 
   const addNotification = (message, type = 'info') => {
-    setNotifications(prev => [...prev, { id: `${Date.now()}-${Math.random()}`, message, type }]);
+    // The same message is shown once. Otherwise ticking off a few tasks on a phone covers the page.
+    setNotifications(prev => [
+      ...prev.filter(notification => notification.message !== message),
+      { id: `${Date.now()}-${Math.random()}`, message, type },
+    ]);
   };
 
   const removeNotification = (id) => {
@@ -182,6 +187,22 @@ function App() {
     }
   };
 
+  // The answer says if the choice was saved. If not, the person can try again without choosing from the start.
+  const handleChoose = async (todoIds) => {
+    try {
+      // Any task can lose or get a place, so changes to all of them wait for this one.
+      await changes.save(tasks.map(task => task.id), () => choosePriorities(today, todoIds));
+      await loadTasks();
+      addNotification(t('choose.saved'), 'success');
+      return true;
+    } catch (error) {
+      console.error('Failed to choose the most important tasks:', error);
+      loadTasks();
+      addNotification(errorText('choose.error', error.response?.data?.message), 'error');
+      return false;
+    }
+  };
+
   if (isAuthLoading) {
     return <p className="flex min-h-screen items-center justify-center p-6 text-zinc-600">{t('app.loadingProfile')}</p>;
   }
@@ -199,7 +220,9 @@ function App() {
         <Navigation page={page} onAdd={() => setIsAdding(true)} />
         <main className="min-w-0 max-w-6xl flex-1 px-5 pb-32 pt-5 md:px-11 md:pb-16 md:pt-9">
           {!tasks && page !== 'more' && <p className="text-zinc-600">{t('tasks.loading')}</p>}
-          {tasks && page === 'today' && <TodayPage today={today} tasks={tasks} taskActions={taskActions} />}
+          {tasks && page === 'today' && (
+            <TodayPage today={today} tasks={tasks} taskActions={taskActions} onChoose={handleChoose} />
+          )}
           {tasks && page === 'calendar' && <CalendarPage today={today} tasks={tasks} />}
           {tasks && page === 'tasks' && (
             <TasksPage today={today} tasks={tasks} taskActions={taskActions} onSync={handleSync} isSyncing={isSyncing} />

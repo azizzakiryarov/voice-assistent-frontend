@@ -7,6 +7,7 @@ const CALENDARS = '/calendar-api/calendar/v3/calendars';
 test.beforeEach(async ({ page, request }) => {
   await resetGoogleRequests(request);
   await login(page, uniqueUser('jobb'));
+  await openPage(page, 'tasks');
 });
 
 // Everything sent to the fake Google, as text, to look for words that must not be there.
@@ -83,7 +84,6 @@ test('ett jobbmöte från en text syns bara som Upptagen i jobbkalendern', async
   await expect(dialog.getByRole('button', { name: 'Jobb', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await approve.click();
   await expect(dialog).toBeHidden();
-  await openPage(page, 'tasks');
   await expect(page.getByRole('listitem').filter({ hasText: 'Lämna in blanketten' })).toContainText('Jobb');
 
   const blocks = await sentRequests(request, 'POST', `${CALENDARS}/work-calendar/events`);

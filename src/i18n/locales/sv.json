@@ -59,7 +59,23 @@
   },
   "today": {
     "progress": "{{done}} av {{total}} klara",
-    "empty": "Inget inplanerat i dag"
+    "empty": "Inget inplanerat i dag",
+    "mostImportant": "Viktigast i dag",
+    "next": "Nästa uppgift",
+    "done": "Klar",
+    "then": "Sedan",
+    "allDone": "Allt är klart i dag",
+    "allDoneHint": "Bra jobbat. Resten kan vänta.",
+    "choose": "Välj dagens viktigaste",
+    "change": "Ändra dagens viktigaste"
+  },
+  "choose": {
+    "title": "Vad är viktigast i dag?",
+    "hint": "Välj högst fem. Den du väljer först är viktigast.",
+    "full": "Du har valt fem. Ta bort en om du vill välja en annan.",
+    "moves": "Uppgifter från andra dagar flyttas till i dag.",
+    "saved": "Dagens viktigaste uppgifter är sparade",
+    "error": "Kunde inte spara valet"
   },
   "calendar": {
     "week": "Vecka {{number}}",

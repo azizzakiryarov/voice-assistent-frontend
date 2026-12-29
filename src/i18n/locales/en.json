@@ -59,7 +59,23 @@
   },
   "today": {
     "progress": "{{done}} of {{total}} done",
-    "empty": "Nothing planned today"
+    "empty": "Nothing planned today",
+    "mostImportant": "Most important today",
+    "next": "Next task",
+    "done": "Done",
+    "then": "After that",
+    "allDone": "Everything is done today",
+    "allDoneHint": "Well done. The rest can wait.",
+    "choose": "Choose what matters most",
+    "change": "Change what matters most"
+  },
+  "choose": {
+    "title": "What matters most today?",
+    "hint": "Choose up to five. The first one you choose is the most important.",
+    "full": "You have chosen five. Remove one to choose another.",
+    "moves": "Tasks from other days move to today.",
+    "saved": "The most important tasks of the day are saved",
+    "error": "Could not save your choice"
   },
   "calendar": {
     "week": "Week {{number}}",

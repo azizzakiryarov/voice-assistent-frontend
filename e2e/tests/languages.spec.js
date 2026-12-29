@@ -52,6 +52,12 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
       await login(page, uniqueUser(`sprak-${code}`), texts);
       await addTask(page, 'Coffee 7', texts);
       await expect(page.getByText(texts.tasks.created)).toBeVisible();
+      await page.getByRole('button', { name: texts.today.choose }).click();
+      await page.getByRole('main').getByRole('button', { name: 'Coffee 7' }).click();
+      await expectOwnLanguageThatFits(page, code);
+      await page.getByRole('button', { name: texts.common.save, exact: true }).click();
+      await expect(page.getByText(texts.today.mostImportant)).toBeVisible();
+      await openPage(page, 'tasks', texts);
       await page.getByRole('listitem').filter({ hasText: 'Coffee 7' }).getByRole('button', { expanded: false }).click();
       await expect(page.getByText(texts.tasks.notDone, { exact: true })).toBeVisible();
 
@@ -71,6 +77,7 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
 
 test('arabiska läses från höger, och en svensk uppgift behåller sin ordning', async ({ page }) => {
   await login(page, uniqueUser('hoger'));
+  await openPage(page, 'tasks');
   await addTask(page, 'Köp kaffe (2 paket)');
   const task = page.getByRole('listitem').filter({ hasText: 'Köp kaffe (2 paket)' });
   const checkbox = task.getByRole('checkbox');

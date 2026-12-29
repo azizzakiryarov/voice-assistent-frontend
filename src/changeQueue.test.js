@@ -23,6 +23,26 @@ test('changes to one task wait for each other, also after a failure, but not for
   assert.equal(await second, 'saved');
 });
 
+test('a change to several tasks waits for each of them, and they wait for it', async () => {
+  const changes = createChangeQueue();
+  const started = [];
+  const first = controlled();
+  const several = controlled();
+  changes.save(1, () => { started.push('first'); return first.promise; });
+  changes.save([1, 2], () => { started.push('several'); return several.promise; });
+  const last = changes.save(2, async () => { started.push('last'); });
+  await nextTurn();
+  assert.deepEqual(started, ['first']);
+
+  first.resolve();
+  await nextTurn();
+  assert.deepEqual(started, ['first', 'several']);
+
+  several.resolve();
+  await last;
+  assert.deepEqual(started, ['first', 'several', 'last']);
+});
+
 test('a list is read after the changes are saved, and again if something was changed meanwhile', async () => {
   const changes = createChangeQueue();
   const change = controlled();
