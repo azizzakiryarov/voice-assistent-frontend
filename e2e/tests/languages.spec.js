@@ -78,6 +78,24 @@ test('arabiska läses från höger, och en svensk uppgift behåller sin ordning'
   await expect(field).toHaveCSS('direction', 'rtl');
 });
 
+test.describe('engelsk webbläsare', () => {
+  test.use({ locale: 'en-US' });
+
+  test('datum går inte att missförstå, och talat språk gissas inte från appens språk', async ({ page }) => {
+    const { en } = LANGUAGES;
+    await login(page, uniqueUser('datum'), en);
+    await expect(page.getByRole('button', { name: 'Auto', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+    await page.getByRole('button', { name: en.tasks.addDueDate }).click();
+    await page.getByLabel(en.tasks.dueDate, { exact: true }).fill('2027-03-04');
+    await expect(page.getByRole('button', { name: /4 Mar 2027/ })).toBeVisible();
+
+    await page.getByRole('combobox', { name: en.app.language }).selectOption('sv');
+    await expect(page.getByRole('button', { name: 'SV', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: /4 mars 2027/ })).toBeVisible();
+  });
+});
+
 test('valt språk finns kvar och gäller före webbläsarens', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Språk' }).selectOption('ru');

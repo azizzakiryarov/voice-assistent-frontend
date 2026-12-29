@@ -40,7 +40,10 @@ export function LanguageProvider({ children }) {
       errorText: (key, detail) => (
         detail ? t('common.withDetail', { message: t(key), detail }) : t(key)
       ),
-      formatDate: (value) => (value ? new Date(value).toLocaleDateString(locale) : ''),
+      // The month as a word: 04/03/2027 is April to some readers and March to others.
+      formatDate: (value) => (
+        value ? new Date(value).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : ''
+      ),
       formatPercent: (value) => new Intl.NumberFormat(locale, { style: 'percent' }).format(value),
     };
   }, [language]);

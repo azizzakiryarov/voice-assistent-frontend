@@ -42,8 +42,9 @@ export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
       return null;
     }
   });
-  // Until someone chooses, listen for the app's language, or detect it when speech in it is not supported.
-  const voiceLanguage = [chosenVoiceLanguage, language].find(isVoiceLanguage) || 'auto';
+  // People do not always speak the language they read, so until someone chooses, only Swedish is assumed.
+  const defaultVoiceLanguage = language === 'sv' ? 'sv' : 'auto';
+  const voiceLanguage = isVoiceLanguage(chosenVoiceLanguage) ? chosenVoiceLanguage : defaultVoiceLanguage;
   const mediaRecorder = useRef(null);
   const mediaStream = useRef(null);
   const chunks = useRef([]);
