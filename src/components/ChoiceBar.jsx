@@ -8,7 +8,7 @@ export function ChoiceBar({ label, options, value, onChange }) {
           type="button"
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`min-h-11 flex-1 rounded-full px-2 text-center font-medium leading-tight transition-colors ${
+          className={`min-h-11 flex-1 rounded-full px-2 text-center font-medium leading-tight transition-colors disabled:opacity-60 ${
             value === option.value ? 'bg-zinc-950 text-white' : 'hover:bg-zinc-200'
           }`}
         >

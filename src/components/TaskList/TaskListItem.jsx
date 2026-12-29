@@ -1,26 +1,40 @@
 import { useState } from 'react';
 import { Calendar, Check, ChevronDown, Trash2 } from 'lucide-react';
+import { PRIVATE, WORK } from '../../areas';
 import { today } from '../../dates';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { isOverdue } from '../../tasks';
+import { AreaChoice } from '../AreaChoice';
 import { taskDetails, taskTitle } from './taskText';
 
 /**
  * @param {{
  *   task: import('./TaskSection').Task,
  *   onToggle: (id: string|number, completed: boolean) => void,
- *   onDelete: (id: string|number) => void
+ *   onDelete: (id: string|number) => void,
+ *   onAreaChange: (id: string|number, area: string) => Promise<void>
  * }} props
  */
-export function TaskListItem({ task, onToggle, onDelete }) {
-  const { t, formatDate } = useLanguage();
+export function TaskListItem({ task, onToggle, onDelete, onAreaChange }) {
+  const { t, codeText, formatDate } = useLanguage();
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isMoving, setIsMoving] = useState(false);
+  const isWork = task.area === WORK;
   const hasDueDate = Boolean(task.dueDate);
   const overdue = isOverdue(task, today());
+  const storage = task.syncStatus?.startsWith('GOOGLE_TASKS') ? 'tasks.synced' : 'tasks.local';
   const information = [
+    isWork && codeText('area', WORK),
     taskDetails(task),
-    task.syncStatus && t(task.syncStatus.startsWith('GOOGLE_TASKS') ? 'tasks.synced' : 'tasks.local'),
+    task.syncStatus && t(isWork ? 'area.stays' : storage),
   ].filter(Boolean).join(' · ');
+
+  // Shown when it is done, because moving to work means that the text is gone from Google.
+  const changeArea = async (area) => {
+    setIsMoving(true);
+    await onAreaChange(task.id, area);
+    setIsMoving(false);
+  };
 
   return (
     <li className="border-b border-zinc-200 last:border-b-0">
@@ -95,6 +109,11 @@ export function TaskListItem({ task, onToggle, onDelete }) {
         <div className="space-y-3 bg-zinc-50 px-10 py-4 text-sm text-zinc-600">
           {task.description && (
             <p dir="auto" className="break-words leading-6 text-zinc-700">{task.description}</p>
+          )}
+          {task.area && (
+            <fieldset disabled={isMoving} className="min-w-0 max-w-sm">
+              <AreaChoice value={isWork ? WORK : PRIVATE} onChange={changeArea} />
+            </fieldset>
           )}
           <dl className="grid gap-2 sm:grid-cols-[7rem_minmax(0,1fr)]">
             <dt className="text-xs font-medium text-zinc-600">{t('tasks.id')}</dt>

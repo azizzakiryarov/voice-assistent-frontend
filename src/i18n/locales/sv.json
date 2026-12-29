@@ -47,6 +47,16 @@
     "when": "När?",
     "otherDate": "Annat datum"
   },
+  "area": {
+    "question": "Privat eller jobb?",
+    "PRIVATE": "Privat",
+    "WORK": "Jobb",
+    "choose": "Det här kan höra till jobbet. Välj Privat eller Jobb.",
+    "workHint": "Texten stannar i planeraren. För ett möte visar Google bara att tiden är upptagen, och ingen bjuds in.",
+    "stays": "Stannar i planeraren",
+    "changedToWork": "Ändrat till Jobb. Uppgiften finns inte längre i Google Tasks",
+    "changedToPrivate": "Ändrat till Privat"
+  },
   "today": {
     "progress": "{{done}} av {{total}} klara",
     "empty": "Inget inplanerat i dag"
@@ -130,6 +140,7 @@
     "end": "Slut",
     "todoSaved": "Att göra-post har sparats",
     "meetingSaved": "Möte har skapats i Google Kalender",
+    "workMeetingSaved": "Mötet är sparat. Google visar bara att tiden är upptagen.",
     "meetingNotSynced": "Möte sparat, men Google-synk misslyckades",
     "handled": "Röstkommandot har behandlats",
     "cancelled": "Röstkommando avbrutet",

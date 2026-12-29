@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { approveVoiceCommand } from '../api';
+import { WORK } from '../areas';
 import { useLanguage } from '../i18n/LanguageContext';
+import { AreaChoice } from './AreaChoice';
 
 // What the assistant understood from a recording. Nothing is saved until it is approved.
-export function VoiceCommandReview({ preview, onApproved, onCancel, addNotification }) {
+export function VoiceCommandReview({ preview, initialArea, onApproved, onCancel, addNotification }) {
   const { t, codeText, errorText } = useLanguage();
   const [command, setCommand] = useState(preview);
+  const [area, setArea] = useState(initialArea);
   const [isApproving, setIsApproving] = useState(false);
 
   const updateField = (section, field, value) => {
@@ -20,13 +23,18 @@ export function VoiceCommandReview({ preview, onApproved, onCancel, addNotificat
   const approve = async () => {
     try {
       setIsApproving(true);
-      const result = await approveVoiceCommand(command);
+      const result = await approveVoiceCommand({
+        ...command,
+        todo: command.todo && { ...command.todo, area },
+        meeting: command.meeting && { ...command.meeting, area },
+      });
 
       if (result?.type === 'TODO') {
         addNotification(t('voice.todoSaved'), 'success');
       } else if (result?.type === 'MEETING') {
+        const savedText = area === WORK ? 'voice.workMeetingSaved' : 'voice.meetingSaved';
         addNotification(
-          t(result.googleSynced ? 'voice.meetingSaved' : 'voice.meetingNotSynced'),
+          result.googleSynced ? t(savedText) : errorText('voice.meetingNotSynced', result.message),
           result.googleSynced ? 'success' : 'warning'
         );
       } else {
@@ -120,6 +128,8 @@ export function VoiceCommandReview({ preview, onApproved, onCancel, addNotificat
           {t('voice.unknown')}
         </p>
       )}
+
+      {command.type !== 'UNKNOWN' && <AreaChoice value={area} onChange={setArea} />}
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <button

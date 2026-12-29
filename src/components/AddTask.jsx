@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { PRIVATE } from '../areas';
 import { addDays, today } from '../dates';
 import { useLanguage } from '../i18n/LanguageContext';
+import { AreaChoice } from './AreaChoice';
 import { ChoiceBar } from './ChoiceBar';
 import { VoiceCommandReview } from './VoiceCommandReview';
 import { VoiceRecorder } from './VoiceRecorder';
@@ -12,6 +14,7 @@ export function AddTask({ isShown, onCreate, onReady, onSaved, addNotification }
   const [title, setTitle] = useState('');
   const [when, setWhen] = useState('today');
   const [otherDate, setOtherDate] = useState('');
+  const [area, setArea] = useState(PRIVATE);
   const [audioUrl, setAudioUrl] = useState(null);
   const [voicePreview, setVoicePreview] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -27,11 +30,12 @@ export function AddTask({ isShown, onCreate, onReady, onSaved, addNotification }
     try {
       setIsSaving(true);
       const dueDate = { today: today(), tomorrow: addDays(today(), 1), other: otherDate }[when];
-      await onCreate({ description: title, dueDate, completed: false, ...(audioUrl && { audioUrl }) });
+      await onCreate({ description: title, dueDate, area, completed: false, ...(audioUrl && { audioUrl }) });
       addNotification(t('tasks.created'), 'success');
       setTitle('');
       setWhen('today');
       setOtherDate('');
+      setArea(PRIVATE);
       setAudioUrl(null);
       onSaved();
     } catch (error) {
@@ -60,10 +64,12 @@ export function AddTask({ isShown, onCreate, onReady, onSaved, addNotification }
         {audioUrl && <audio src={audioUrl} controls aria-label={t('voice.recordingLabel')} className="h-10 w-full" />}
         <VoiceCommandReview
           preview={voicePreview}
+          initialArea={area}
           addNotification={addNotification}
           onApproved={() => {
             setVoicePreview(null);
             setAudioUrl(null);
+            setArea(PRIVATE);
             onSaved();
           }}
           onCancel={() => {
@@ -128,6 +134,8 @@ export function AddTask({ isShown, onCreate, onReady, onSaved, addNotification }
           />
         )}
       </div>
+
+      <AreaChoice value={area} onChange={setArea} />
 
       <button
         type="submit"

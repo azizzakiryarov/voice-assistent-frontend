@@ -55,7 +55,13 @@ test('en bokning med klockslag visar tid och längd och inga upprepningar', asyn
   await expect(page.getByLabel('Slut')).toHaveValue('2027-03-20T13:30');
   await expect(page.getByText('Vad är det här du ska göra?')).toHaveCount(0);
 
-  await page.getByRole('button', { name: /Godkänn valda \(1\)/ }).click();
+  // The model calls the booking work, so the person has to say whether that is right before anything is saved.
+  const approve = page.getByRole('button', { name: /Godkänn valda \(1\)/ });
+  await approve.click();
+  await expect(page.getByText('Det här kan höra till jobbet. Välj Privat eller Jobb.').first()).toBeVisible();
+  expect(await sentRequests(request, 'POST', '/calendar-api/.*')).toHaveLength(0);
+  await page.getByRole('button', { name: 'Privat', exact: true }).click();
+  await approve.click();
   await expect.poll(async () => (await sentRequests(request, 'POST', '/calendar-api/calendar/v3/calendars/primary/events')).length)
     .toBe(1);
   const [event] = await sentRequests(request, 'POST', '/calendar-api/calendar/v3/calendars/primary/events');

@@ -52,6 +52,9 @@ npm run e2e:services:down
 npm run e2e:smoke           # skrivskyddade kontroller mot produktion
 ```
 
+Behöver en ändring något i backend som inte är sammanslaget än? Ge grenarna samma namn, så testar CI dem
+tillsammans. Annars används backends `main`.
+
 Backend-repot förväntas ligga bredvid (`../voice-assistant-backend`), annars anges sökvägen med
 `BACKEND_DIR`. Formulärtestet hoppas över om `tesseract` saknas. I CI körs sviten på varje PR och
 röktestet varje morgon.

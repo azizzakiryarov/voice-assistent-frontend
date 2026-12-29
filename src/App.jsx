@@ -8,6 +8,7 @@ import { LoginPage } from './pages/LoginPage';
 import { MorePage } from './pages/MorePage';
 import { TasksPage } from './pages/TasksPage';
 import { TodayPage } from './pages/TodayPage';
+import { WORK } from './areas';
 import { usePage } from './usePage';
 import { useToday } from './useToday';
 import {
@@ -176,13 +177,27 @@ function App() {
     }
   };
 
+  const handleAreaChange = async (id, area) => {
+    try {
+      const { completed } = tasks.find(task => task.id === id);
+      const saved = await saveChange(updateTodo(id, { completed, area }));
+      setTasks(prev => prev && prev.map(task => (
+        task.id === id ? { ...task, area: saved.area, syncStatus: saved.syncStatus } : task
+      )));
+      addNotification(t(saved.area === WORK ? 'area.changedToWork' : 'area.changedToPrivate'), 'success');
+    } catch (error) {
+      console.error('Failed to change area:', error);
+      addNotification(errorText('tasks.errors.update', error.response?.data?.message), 'error');
+    }
+  };
+
   if (isAuthLoading) {
     return <p className="flex min-h-screen items-center justify-center p-6 text-zinc-600">{t('app.loadingProfile')}</p>;
   }
 
   if (!isSignedIn) return <LoginPage />;
 
-  const taskActions = { onToggle: handleToggle, onDelete: handleDelete };
+  const taskActions = { onToggle: handleToggle, onDelete: handleDelete, onAreaChange: handleAreaChange };
 
   return (
     <>

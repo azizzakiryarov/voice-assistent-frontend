@@ -10,8 +10,10 @@ import {
   Upload
 } from 'lucide-react';
 import { approveFormScan, scanForm } from '../api';
+import { PRIVATE, presetArea } from '../areas';
 import { useLanguage } from '../i18n/LanguageContext';
 import { AnalysisWarning } from './AnalysisWarning';
+import { AreaChoice } from './AreaChoice';
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const acceptedTypes = ['image/jpeg', 'image/png', 'image/webp'];
@@ -34,6 +36,7 @@ export function FormScanPanel({ onReady, onApproved, addNotification }) {
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [scan, setScan] = useState(null);
+  const [area, setArea] = useState(PRIVATE);
   const [isScanning, setIsScanning] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
   const inputRef = useRef(null);
@@ -77,7 +80,9 @@ export function FormScanPanel({ onReady, onApproved, addNotification }) {
     try {
       setIsScanning(true);
       const result = await scanForm(file);
-      setScan(withDefaults(result));
+      const suggestions = withDefaults(result);
+      setScan(suggestions);
+      setArea(presetArea([...suggestions.events, ...suggestions.todos]));
       addNotification(t('scan.ready'), 'success');
       onReady?.();
     } catch (error) {
@@ -111,11 +116,15 @@ export function FormScanPanel({ onReady, onApproved, addNotification }) {
       addNotification(t('scan.keepOne'), 'warning');
       return;
     }
+    if (!area) {
+      addNotification(t('area.choose'), 'warning');
+      return;
+    }
     try {
       setIsApproving(true);
       const result = await approveFormScan(scan.scanId, {
-        events: scan.events,
-        todos: scan.todos,
+        events: scan.events.map(item => ({ ...item, area })),
+        todos: scan.todos.map(item => ({ ...item, area })),
       });
       const approval = result.approval || {};
       addNotification(
@@ -233,6 +242,8 @@ export function FormScanPanel({ onReady, onApproved, addNotification }) {
               ))}
             </div>
           )}
+
+          <AreaChoice value={area} onChange={setArea} />
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <button type="button" onClick={approve} disabled={suggestedCount === 0} className="min-h-10 flex-1 rounded-lg bg-emerald-600 px-4 text-sm font-medium text-white hover:bg-emerald-700 disabled:bg-zinc-300">

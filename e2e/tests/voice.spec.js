@@ -107,3 +107,22 @@ test('ett röstkommando som blir klart när något annat visas väntar på grans
   await page.getByRole('navigation').getByRole('button', { name: 'Lägg till' }).click();
   await expect(dialog.getByRole('heading', { name: 'Granska röstkommando' })).toBeVisible();
 });
+
+test('valet Jobb följer med från formuläret till granskningen av ett röstkommando', async ({ page, request }) => {
+  await resetGoogleRequests(request);
+  await useRecordedAudio(page);
+  await login(page, uniqueUser('rostjobb'));
+
+  const dialog = await openAdd(page);
+  await dialog.getByRole('button', { name: 'Jobb', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Spela in röstkommando' }).click();
+  await dialog.getByRole('button', { name: 'Stoppa inspelning' }).click();
+  await expect(dialog.getByRole('heading', { name: 'Granska röstkommando' })).toBeVisible({ timeout: 30000 });
+  await expect(dialog.getByRole('button', { name: 'Jobb', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await dialog.getByRole('button', { name: 'Godkänn', exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  await openPage(page, 'tasks');
+  await expect(page.getByRole('listitem').filter({ hasText: 'Köpa mjölk' })).toContainText('Jobb · Stannar i planeraren');
+  expect(await sentRequests(request, 'POST', '/tasks/v1/lists/@default/tasks')).toHaveLength(0);
+});
