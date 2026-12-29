@@ -6,14 +6,14 @@
   },
   "app": {
     "title": "Voice assistant",
-    "tagline": "Tasks, voice commands and Google sync for your account.",
     "language": "Language",
     "loadingProfile": "Loading profile..."
   },
   "auth": {
     "intro": "Sign in with Google to manage your tasks, meetings and sync.",
     "login": "Sign in with Google",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "logoutFailed": "Could not sign out. You are still signed in. Try again."
   },
   "common": {
     "add": "Add",
@@ -25,29 +25,51 @@
     "description": "Description",
     "withDetail": "{{message}} ({{detail}})",
     "summary": "Summary",
-    "created": "Created. Calendar events: {{events}}, tasks: {{todos}}"
+    "created": "Created. Calendar events: {{events}}, tasks: {{todos}}",
+    "save": "Save"
+  },
+  "nav": {
+    "label": "Main menu",
+    "today": "Today",
+    "calendar": "Calendar",
+    "tasks": "Tasks",
+    "more": "More"
+  },
+  "add": {
+    "way": "How do you want to add it?",
+    "ways": {
+      "task": "Task",
+      "text": "Text",
+      "photo": "Photo"
+    },
+    "titlePlaceholder": "What do you need to do?",
+    "speak": "Or say it",
+    "when": "When?",
+    "otherDate": "Other date"
+  },
+  "today": {
+    "progress": "{{done}} of {{total}} done",
+    "empty": "Nothing planned today"
+  },
+  "calendar": {
+    "week": "Week {{number}}",
+    "previous": "Previous week",
+    "next": "Next week",
+    "nothing": "Nothing planned",
+    "onlyTasks": "Your tasks are shown here. Your meetings are in Google Calendar.",
+    "openGoogle": "Open Google Calendar"
   },
   "tasks": {
-    "heading": "To do",
-    "count_one": "{{count}} item",
-    "count_other": "{{count}} items",
-    "newPlaceholder": "Add a new task...",
-    "addDueDate": "Add due date",
     "dueDate": "Due date",
-    "dueDateValue": "Due date: {{date}}",
-    "dueDateInfo": "Due {{date}}",
-    "dueDateSet": "Date set to {{date}}",
     "overdue": "Overdue",
     "loading": "Loading tasks...",
     "empty": "No tasks yet",
     "untitled": "Untitled task",
-    "completedHeading": "Completed ({{number}})",
     "markDone": "Mark as completed",
     "markNotDone": "Mark as not completed",
     "remove": "Delete task",
     "synced": "Synced with Google Tasks",
     "local": "Local task",
-    "idInfo": "ID {{id}}",
     "id": "ID",
     "status": "Status",
     "done": "Completed",
@@ -63,10 +85,17 @@
       "create": "Could not create the task",
       "update": "Could not update the status",
       "remove": "Could not delete the task"
+    },
+    "count_one": "{{count}} task",
+    "count_other": "{{count}} tasks",
+    "groups": {
+      "overdue": "Overdue",
+      "tomorrow": "Tomorrow",
+      "later": "Later",
+      "done": "Done"
     }
   },
   "sync": {
-    "heading": "Sync status",
     "calendar": "Google Calendar",
     "tasks": "Google Tasks",
     "start": "Sync Google Tasks",
@@ -79,11 +108,9 @@
       "CHECKING": "Checking"
     }
   },
-  "overview": {
-    "heading": "Overview",
-    "total": "Total",
-    "done": "Done",
-    "fromGoogle": "From Google Tasks"
+  "more": {
+    "google": "Google",
+    "account": "Account"
   },
   "voice": {
     "record": "Record a voice command",
@@ -132,16 +159,6 @@
       "missing": "No microphone found",
       "unsupported": "The microphone is not supported"
     }
-  },
-  "email": {
-    "heading": "Verify email address",
-    "intro": "We found this email address in your recording. Check that it is correct, or edit it if needed:",
-    "placeholder": "name@example.com",
-    "confirm": "Confirm",
-    "error": "Something went wrong when confirming the email address.",
-    "verified": "Email address verified: {{email}}",
-    "cancelled": "Email verification cancelled",
-    "verifiedLabel": "Verified email: {{email}}"
   },
   "analysis": {
     "heading": "Analyse text",

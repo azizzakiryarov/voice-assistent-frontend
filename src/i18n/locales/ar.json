@@ -6,14 +6,14 @@
   },
   "app": {
     "title": "المساعد الصوتي",
-    "tagline": "المهام والأوامر الصوتية والمزامنة مع Google في حسابك.",
     "language": "اللغة",
     "loadingProfile": "جارٍ تحميل الملف الشخصي..."
   },
   "auth": {
     "intro": "يمكن إدارة المهام والاجتماعات والمزامنة بعد تسجيل الدخول باستخدام Google.",
     "login": "تسجيل الدخول باستخدام Google",
-    "logout": "تسجيل الخروج"
+    "logout": "تسجيل الخروج",
+    "logoutFailed": "تعذر تسجيل الخروج، وما زال الحساب مفتوحًا. يرجى المحاولة مرة أخرى."
   },
   "common": {
     "add": "إضافة",
@@ -25,33 +25,51 @@
     "description": "الوصف",
     "withDetail": "{{message}} ({{detail}})",
     "summary": "الملخص",
-    "created": "تم الإنشاء. أحداث التقويم: {{events}}، المهام: {{todos}}"
+    "created": "تم الإنشاء. أحداث التقويم: {{events}}، المهام: {{todos}}",
+    "save": "حفظ"
+  },
+  "nav": {
+    "label": "القائمة الرئيسية",
+    "today": "اليوم",
+    "calendar": "التقويم",
+    "tasks": "المهام",
+    "more": "المزيد"
+  },
+  "add": {
+    "way": "طريقة الإضافة",
+    "ways": {
+      "task": "مهمة",
+      "text": "نص",
+      "photo": "صورة"
+    },
+    "titlePlaceholder": "ما المهمة؟",
+    "speak": "أو بالصوت",
+    "when": "متى؟",
+    "otherDate": "تاريخ آخر"
+  },
+  "today": {
+    "progress": "أُنجز {{done}} من {{total}}",
+    "empty": "لا شيء مخطط لليوم"
+  },
+  "calendar": {
+    "week": "الأسبوع {{number}}",
+    "previous": "الأسبوع السابق",
+    "next": "الأسبوع التالي",
+    "nothing": "لا شيء مخطط",
+    "onlyTasks": "تظهر المهام هنا. الاجتماعات موجودة في تقويم Google.",
+    "openGoogle": "فتح تقويم Google"
   },
   "tasks": {
-    "heading": "المهام",
-    "count_zero": "لا توجد عناصر",
-    "count_one": "عنصر واحد",
-    "count_two": "عنصران",
-    "count_few": "{{count}} عناصر",
-    "count_many": "{{count}} عنصرًا",
-    "count_other": "{{count}} عنصر",
-    "newPlaceholder": "إضافة مهمة جديدة...",
-    "addDueDate": "إضافة تاريخ الاستحقاق",
     "dueDate": "تاريخ الاستحقاق",
-    "dueDateValue": "تاريخ الاستحقاق: {{date}}",
-    "dueDateInfo": "تاريخ الاستحقاق {{date}}",
-    "dueDateSet": "تم تحديد التاريخ: {{date}}",
     "overdue": "متأخرة",
     "loading": "جارٍ تحميل المهام...",
     "empty": "لا توجد مهام بعد",
     "untitled": "مهمة بلا عنوان",
-    "completedHeading": "المكتملة ({{number}})",
     "markDone": "وضع علامة مكتملة",
     "markNotDone": "إزالة علامة مكتملة",
     "remove": "حذف المهمة",
     "synced": "متزامنة مع Google Tasks",
     "local": "مهمة محلية",
-    "idInfo": "المعرّف {{id}}",
     "id": "المعرّف",
     "status": "الحالة",
     "done": "مكتملة",
@@ -67,10 +85,21 @@
       "create": "تعذّر إنشاء المهمة",
       "update": "تعذّر تحديث الحالة",
       "remove": "تعذّر حذف المهمة"
+    },
+    "count_zero": "لا توجد مهام",
+    "count_one": "مهمة واحدة",
+    "count_two": "مهمتان",
+    "count_few": "{{count}} مهام",
+    "count_many": "{{count}} مهمة",
+    "count_other": "{{count}} مهمة",
+    "groups": {
+      "overdue": "المتأخرة",
+      "tomorrow": "غدًا",
+      "later": "لاحقًا",
+      "done": "المكتملة"
     }
   },
   "sync": {
-    "heading": "حالة المزامنة",
     "calendar": "تقويم Google",
     "tasks": "Google Tasks",
     "start": "مزامنة Google Tasks",
@@ -83,11 +112,9 @@
       "CHECKING": "جارٍ التحقق"
     }
   },
-  "overview": {
-    "heading": "نظرة عامة",
-    "total": "الإجمالي",
-    "done": "المكتملة",
-    "fromGoogle": "من Google Tasks"
+  "more": {
+    "google": "Google",
+    "account": "الحساب"
   },
   "voice": {
     "record": "تسجيل أمر صوتي",
@@ -136,16 +163,6 @@
       "missing": "لم يتم العثور على ميكروفون",
       "unsupported": "الميكروفون غير مدعوم"
     }
-  },
-  "email": {
-    "heading": "التحقق من البريد الإلكتروني",
-    "intro": "عُثر على عنوان البريد الإلكتروني هذا في التسجيل. يُرجى التأكد من صحته أو تعديله عند الحاجة:",
-    "placeholder": "name@example.com",
-    "confirm": "تأكيد",
-    "error": "حدث خطأ أثناء تأكيد عنوان البريد الإلكتروني.",
-    "verified": "تم التحقق من البريد الإلكتروني: {{email}}",
-    "cancelled": "تم إلغاء التحقق من البريد الإلكتروني",
-    "verifiedLabel": "البريد الإلكتروني المؤكَّد: {{email}}"
   },
   "analysis": {
     "heading": "تحليل النص",

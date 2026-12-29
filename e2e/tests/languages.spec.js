@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { LANGUAGES, login, uniqueUser } from './helpers';
+import { LANGUAGES, addTask, login, openAdd, openPage, uniqueUser } from './helpers';
 
 const flatten = (node) => Object.values(node).flatMap(value => (typeof value === 'object' ? flatten(value) : [value]));
 const textsIn = ({ language: _language, ...texts }) => flatten(texts);
@@ -23,7 +23,20 @@ const textsFromOtherLanguages = async (page, code) => {
   return (await readPage(page)).filter(text => others.has(text) && !own.has(text));
 };
 
-const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+// How far the page, or a box inside it, sticks out sideways.
+const overflow = (page) => page.evaluate(() => Math.max(
+  ...[document.documentElement, ...document.querySelectorAll('nav, nav *, main, [role="dialog"]')]
+    .filter(element => element.clientWidth > 0)
+    .map(element => element.scrollWidth - element.clientWidth)
+));
+
+async function expectOwnLanguageThatFits(page, code) {
+  expect(await textsFromOtherLanguages(page, code)).toEqual([]);
+  for (const width of [360, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0);
+  }
+}
 
 for (const [code, texts] of Object.entries(LANGUAGES)) {
   test.describe(texts.language.name, () => {
@@ -37,17 +50,20 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
       expect(await textsFromOtherLanguages(page, code)).toEqual([]);
 
       await login(page, uniqueUser(`sprak-${code}`), texts);
-      await expect(page.getByText(texts.tasks.empty)).toBeVisible();
-      await page.getByPlaceholder(texts.tasks.newPlaceholder).fill('Coffee 7');
-      await page.getByRole('button', { name: texts.common.add, exact: true }).click();
+      await addTask(page, 'Coffee 7', texts);
       await expect(page.getByText(texts.tasks.created)).toBeVisible();
       await page.getByRole('listitem').filter({ hasText: 'Coffee 7' }).getByRole('button', { expanded: false }).click();
       await expect(page.getByText(texts.tasks.notDone, { exact: true })).toBeVisible();
-      expect(await textsFromOtherLanguages(page, code)).toEqual([]);
 
-      for (const width of [360, 768, 1280]) {
-        await page.setViewportSize({ width, height: 800 });
-        expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0);
+      for (const name of ['today', 'calendar', 'tasks', 'more']) {
+        await openPage(page, name, texts);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await expectOwnLanguageThatFits(page, code);
+      }
+      for (const way of ['task', 'text', 'photo']) {
+        const dialog = await openAdd(page, way, texts);
+        await expectOwnLanguageThatFits(page, code);
+        await dialog.getByRole('button', { name: texts.common.close }).click();
       }
     });
   });
@@ -55,8 +71,7 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
 
 test('arabiska läses från höger, och en svensk uppgift behåller sin ordning', async ({ page }) => {
   await login(page, uniqueUser('hoger'));
-  await page.getByPlaceholder('Lägg till en ny att göra-post...').fill('Köp kaffe (2 paket)');
-  await page.getByRole('button', { name: 'Lägg till', exact: true }).click();
+  await addTask(page, 'Köp kaffe (2 paket)');
   const task = page.getByRole('listitem').filter({ hasText: 'Köp kaffe (2 paket)' });
   const checkbox = task.getByRole('checkbox');
   const title = task.getByText('Köp kaffe (2 paket)', { exact: true }).first();
@@ -70,7 +85,8 @@ test('arabiska läses från höger, och en svensk uppgift behåller sin ordning'
   await expect(title).toHaveCSS('unicode-bidi', 'isolate');
 
   // An empty field starts from the right, and what is typed decides from there.
-  const field = page.getByPlaceholder(LANGUAGES.ar.tasks.newPlaceholder);
+  const dialog = await openAdd(page, 'task', LANGUAGES.ar);
+  const field = dialog.getByPlaceholder(LANGUAGES.ar.add.titlePlaceholder);
   await expect(field).toHaveCSS('direction', 'rtl');
   await field.fill('Ring mormor');
   await expect(field).toHaveCSS('direction', 'ltr');
@@ -84,15 +100,19 @@ test.describe('engelsk webbläsare', () => {
   test('datum går inte att missförstå, och talat språk gissas inte från appens språk', async ({ page }) => {
     const { en } = LANGUAGES;
     await login(page, uniqueUser('datum'), en);
-    await expect(page.getByRole('button', { name: 'Auto', exact: true })).toHaveAttribute('aria-pressed', 'true');
-
-    await page.getByRole('button', { name: en.tasks.addDueDate }).click();
-    await page.getByLabel(en.tasks.dueDate, { exact: true }).fill('2027-03-04');
-    await expect(page.getByRole('button', { name: /4 Mar 2027/ })).toBeVisible();
+    let dialog = await openAdd(page, 'task', en);
+    await expect(dialog.getByRole('button', { name: 'Auto', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await dialog.getByPlaceholder(en.add.titlePlaceholder).fill('Dentist');
+    await dialog.getByRole('button', { name: en.add.otherDate }).click();
+    await dialog.getByLabel(en.tasks.dueDate).fill('2099-03-04');
+    await dialog.getByRole('button', { name: en.common.save }).click();
+    await openPage(page, 'tasks', en);
+    await expect(page.getByRole('listitem').filter({ hasText: 'Dentist' })).toContainText('4 Mar 2099');
 
     await page.getByRole('combobox', { name: en.app.language }).selectOption('sv');
-    await expect(page.getByRole('button', { name: 'SV', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('button', { name: /4 mars 2027/ })).toBeVisible();
+    await expect(page.getByRole('listitem').filter({ hasText: 'Dentist' })).toContainText('4 mars 2099');
+    dialog = await openAdd(page);
+    await expect(dialog.getByRole('button', { name: 'SV', exact: true })).toHaveAttribute('aria-pressed', 'true');
   });
 });
 

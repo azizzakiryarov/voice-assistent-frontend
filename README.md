@@ -17,7 +17,7 @@ begränsningar beskrivs i [backendens README](https://github.com/azizzakiryarov/
 npm ci
 npm run dev     # http://localhost:5173, API och OAuth proxas till localhost:8081
 npm run lint
-npm test        # kontrollerar språkfilerna
+npm test        # kontrollerar språkfilerna, datum och uppdelningen av uppgifter
 npm run build
 ```
 
@@ -63,10 +63,14 @@ inspelning, eftersom en webbläsare utan skärm inte kan spela in ljud på ett p
 
 ```text
 src/
-├── App.jsx          # Inloggning, uppgiftslista, röstinspelning och godkännande
+├── App.jsx          # Hämtar data och visar rätt sida
+├── usePage.js       # Vilken sida som visas (#today, #calendar, #tasks, #more)
 ├── api.js           # Alla anrop till backend (axios, CSRF-token via cookie)
+├── dates.js         # Dagar och veckor
+├── tasks.js         # Delar upp uppgifter i försenade, i dag, i morgon, senare och klara
+├── pages/           # I dag, Kalender, Uppgifter, Mer och inloggning
 ├── i18n/            # Språkfiler och språkval
-└── components/      # Röstinspelning, textanalys, formulärskanning och uppgiftslista
+└── components/      # Meny, Lägg till (skriva, tala, klistra in text, foto) och uppgiftslista
 ```
 
 Byggs till statiska filer som serveras av NGINX i produktion (`Dockerfile`, `nginx.conf`).

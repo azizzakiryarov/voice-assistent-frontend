@@ -190,16 +190,6 @@ export const logout = async () => {
   await axios.post('/logout', null, { withCredentials: true });
 };
 
-export const confirmEmail = async (email, transcription) => {
-  return axiosRetry(async () => {
-    const response = await apiClient.post('/confirm-email', {
-      email,
-      transcription
-    });
-    return response.data;
-  });
-};
-
 export const fetchTodos = async () => {
   return axiosRetry(async () => {
     const response = await apiClient.get('/todos');

@@ -27,7 +27,29 @@ export async function login(page, username, texts = LANGUAGES.sv) {
     name: `Testperson ${username}`,
   }));
   await page.getByRole('button', { name: 'Sign-in' }).click();
-  await expect(page.getByRole('button', { name: texts.auth.logout })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: texts.nav.label })).toBeVisible();
+}
+
+// name: today, calendar, tasks or more.
+export async function openPage(page, name, texts = LANGUAGES.sv) {
+  const link = page.getByRole('navigation').getByRole('link', { name: texts.nav[name], exact: true });
+  await link.click();
+  await expect(link).toHaveAttribute('aria-current', 'page');
+}
+
+// way: task, text or photo.
+export async function openAdd(page, way = 'task', texts = LANGUAGES.sv) {
+  await page.getByRole('navigation').getByRole('button', { name: texts.common.add }).click();
+  const dialog = page.getByRole('dialog', { name: texts.common.add });
+  await dialog.getByRole('button', { name: texts.add.ways[way], exact: true }).click();
+  return dialog;
+}
+
+export async function addTask(page, title, texts = LANGUAGES.sv) {
+  const dialog = await openAdd(page, 'task', texts);
+  await dialog.getByPlaceholder(texts.add.titlePlaceholder).fill(title);
+  await dialog.getByRole('button', { name: texts.common.save, exact: true }).click();
+  await expect(dialog).toBeHidden();
 }
 
 export async function resetGoogleRequests(request) {

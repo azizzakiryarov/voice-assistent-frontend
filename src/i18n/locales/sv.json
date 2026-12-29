@@ -6,14 +6,14 @@
   },
   "app": {
     "title": "Röstassistent",
-    "tagline": "Todos, röstkommandon och Google-synk för ditt konto.",
     "language": "Språk",
     "loadingProfile": "Laddar profil..."
   },
   "auth": {
     "intro": "Logga in med Google för att hantera dina todos, möten och synkronisering.",
     "login": "Logga in med Google",
-    "logout": "Logga ut"
+    "logout": "Logga ut",
+    "logoutFailed": "Det gick inte att logga ut. Du är fortfarande inloggad. Försök igen."
   },
   "common": {
     "add": "Lägg till",
@@ -25,29 +25,51 @@
     "description": "Beskrivning",
     "withDetail": "{{message}} ({{detail}})",
     "summary": "Sammanfattning",
-    "created": "Skapade {{events}} kalenderhändelser och {{todos}} todos"
+    "created": "Skapade {{events}} kalenderhändelser och {{todos}} todos",
+    "save": "Spara"
+  },
+  "nav": {
+    "label": "Huvudmeny",
+    "today": "I dag",
+    "calendar": "Kalender",
+    "tasks": "Uppgifter",
+    "more": "Mer"
+  },
+  "add": {
+    "way": "Hur vill du lägga till?",
+    "ways": {
+      "task": "Uppgift",
+      "text": "Text",
+      "photo": "Foto"
+    },
+    "titlePlaceholder": "Vad ska du göra?",
+    "speak": "Eller säg det",
+    "when": "När?",
+    "otherDate": "Annat datum"
+  },
+  "today": {
+    "progress": "{{done}} av {{total}} klara",
+    "empty": "Inget inplanerat i dag"
+  },
+  "calendar": {
+    "week": "Vecka {{number}}",
+    "previous": "Föregående vecka",
+    "next": "Nästa vecka",
+    "nothing": "Inget inplanerat",
+    "onlyTasks": "Här visas dina uppgifter. Dina möten finns i Google Kalender.",
+    "openGoogle": "Öppna Google Kalender"
   },
   "tasks": {
-    "heading": "Att göra",
-    "count_one": "{{count}} post",
-    "count_other": "{{count}} poster",
-    "newPlaceholder": "Lägg till en ny att göra-post...",
-    "addDueDate": "Lägg till slutdatum",
     "dueDate": "Slutdatum",
-    "dueDateValue": "Slutdatum: {{date}}",
-    "dueDateInfo": "Slutdatum {{date}}",
-    "dueDateSet": "Datum satt till {{date}}",
     "overdue": "Försenad",
     "loading": "Laddar todos...",
     "empty": "Inga att göra-poster ännu",
     "untitled": "Namnlös uppgift",
-    "completedHeading": "Slutförda ({{number}})",
     "markDone": "Markera som slutförd",
     "markNotDone": "Markera som ej slutförd",
     "remove": "Ta bort task",
     "synced": "Synkad med Google Tasks",
     "local": "Lokal uppgift",
-    "idInfo": "ID {{id}}",
     "id": "ID",
     "status": "Status",
     "done": "Slutförd",
@@ -63,10 +85,17 @@
       "create": "Kunde inte skapa att göra-post",
       "update": "Kunde inte uppdatera status",
       "remove": "Kunde inte ta bort post"
+    },
+    "count_one": "{{count}} uppgift",
+    "count_other": "{{count}} uppgifter",
+    "groups": {
+      "overdue": "Försenade",
+      "tomorrow": "I morgon",
+      "later": "Senare",
+      "done": "Klara"
     }
   },
   "sync": {
-    "heading": "Synkstatus",
     "calendar": "Google Kalender",
     "tasks": "Google Tasks",
     "start": "Synka Google Tasks",
@@ -79,11 +108,9 @@
       "CHECKING": "Kontrolleras"
     }
   },
-  "overview": {
-    "heading": "Översikt",
-    "total": "Totalt",
-    "done": "Klara",
-    "fromGoogle": "Från Google Tasks"
+  "more": {
+    "google": "Google",
+    "account": "Konto"
   },
   "voice": {
     "record": "Spela in röstkommando",
@@ -132,16 +159,6 @@
       "missing": "Ingen mikrofon hittades",
       "unsupported": "Mikrofon stödjs inte"
     }
-  },
-  "email": {
-    "heading": "Verifiera e-postadress",
-    "intro": "Vi hittade följande e-postadress i din inspelning. Kontrollera att den är korrekt eller redigera vid behov:",
-    "placeholder": "exempel@domän.se",
-    "confirm": "Bekräfta",
-    "error": "Det uppstod ett fel vid bekräftelse av mejladressen.",
-    "verified": "E-postadress verifierad: {{email}}",
-    "cancelled": "E-postverifiering avbruten",
-    "verifiedLabel": "Verifierad e-post: {{email}}"
   },
   "analysis": {
     "heading": "Analysera text",
