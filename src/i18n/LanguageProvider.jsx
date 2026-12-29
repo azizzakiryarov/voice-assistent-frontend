@@ -46,6 +46,10 @@ export function LanguageProvider({ children }) {
         detail ? t('common.withDetail', { message: t(key), detail }) : t(key)
       ),
       formatDate: (day, format = DATE_FORMAT) => (day ? toDate(day).toLocaleDateString(locale, format) : ''),
+      // "2027-03-04T09:00:00" is shown as 09:00, whatever time zone the device is in.
+      formatTime: (time) => new Date(`${time}Z`).toLocaleTimeString(locale, {
+        hour: '2-digit', minute: '2-digit', timeZone: 'UTC',
+      }),
       formatNumber: (value) => new Intl.NumberFormat(locale).format(value),
       formatPercent: (value) => new Intl.NumberFormat(locale, { style: 'percent' }).format(value),
     };

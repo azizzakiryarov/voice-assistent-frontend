@@ -228,6 +228,14 @@ export const choosePriorities = async (day, todoIds) => {
   });
 };
 
+// Every Google calendar and what is in them, from one day to another. Both days are included.
+export const fetchCalendar = async (from, to) => {
+  return axiosRetry(async () => {
+    const response = await apiClient.get('/calendar', { params: { from, to }, timeout: 60000 });
+    return response.data;
+  });
+};
+
 export const deleteTodo = async (id) => {
   return axiosRetry(async () => {
     await apiClient.delete(`/todos/${id}`);

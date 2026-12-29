@@ -1,0 +1,28 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/calendar-api/calendar/v3/calendars/work-calendar/events"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "jsonBody": {
+      "items": [
+        {
+          "id": "evt-parents-meeting",
+          "summary": "Upptagen",
+          "start": {
+            "dateTime": "2027-03-15T18:00:00+01:00",
+            "timeZone": "Europe/Stockholm"
+          },
+          "end": {
+            "dateTime": "2027-03-15T19:00:00+01:00",
+            "timeZone": "Europe/Stockholm"
+          }
+        }
+      ]
+    }
+  }
+}

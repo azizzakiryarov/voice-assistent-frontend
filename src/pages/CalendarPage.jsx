@@ -1,18 +1,30 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, ChevronRight, Circle, ExternalLink } from 'lucide-react';
+import { CalendarEvent } from '../components/CalendarEvent';
+import { CalendarStatus } from '../components/CalendarStatus';
 import { PageHeader } from '../components/PageHeader';
 import { taskTitle } from '../components/TaskList/taskText';
+import { eventsOn, tint } from '../calendar';
 import { addDays, weekNumber, weekOf } from '../dates';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useCalendar } from '../useCalendar';
 
 const ARROW_STYLE = 'grid h-11 w-11 place-items-center rounded-full bg-zinc-100 transition-colors hover:bg-zinc-200';
 
-export function CalendarPage({ today, tasks }) {
+export function CalendarPage({ today, tasks, calendarVersion }) {
   const { t, locale, formatDate, formatNumber } = useLanguage();
   const [chosenDay, setChosenDay] = useState(null); // null follows today
   const shownDay = chosenDay ?? today;
   const week = weekOf(shownDay, locale);
   const dayAndMonth = { day: 'numeric', month: 'long' };
+  const calendar = useCalendar(week[0], week[6], calendarVersion);
+  const [hiddenIds, setHiddenIds] = useState([]); // until the page is left, so that nothing stays hidden by mistake
+  const isHidden = (id) => hiddenIds.includes(id);
+  const shownEvents = calendar.events.filter(event => !isHidden(event.calendarId));
+
+  const toggleCalendar = (id) => {
+    setHiddenIds(previous => (previous.includes(id) ? previous.filter(other => other !== id) : [...previous, id]));
+  };
 
   return (
     <>
@@ -36,9 +48,35 @@ export function CalendarPage({ today, tasks }) {
         </button>
       </div>
 
+      {calendar.calendars.length > 0 && (
+        <div
+          role="group"
+          aria-label={t('calendar.choose')}
+          className="-mx-5 mb-5 flex gap-2 overflow-x-auto px-5 py-1 md:mx-0 md:flex-wrap md:px-0"
+        >
+          {calendar.calendars.map(({ id, name, color }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={!isHidden(id)}
+              onClick={() => toggleCalendar(id)}
+              className={`min-h-11 flex-none rounded-full px-4 font-medium ${
+                isHidden(id) ? 'text-zinc-600 line-through ring-1 ring-inset ring-zinc-300' : 'bg-zinc-100'
+              }`}
+              style={isHidden(id) ? undefined : tint(color)}
+            >
+              <bdi>{name}</bdi>
+            </button>
+          ))}
+        </div>
+      )}
+      <CalendarStatus calendar={calendar} />
+
       <ol className="xl:grid xl:grid-cols-7 xl:gap-3">
         {week.map(day => {
           const dayTasks = tasks.filter(task => task.dueDate === day);
+          const dayEvents = eventsOn(shownEvents, day);
+          const isEmpty = dayTasks.length === 0 && dayEvents.length === 0;
           return (
             <li
               key={day}
@@ -52,29 +90,42 @@ export function CalendarPage({ today, tasks }) {
                 </span>
               </h2>
               <ul className="space-y-2">
+                {dayEvents.map((event, index) => (
+                  <CalendarEvent
+                    key={`${event.calendarId} ${event.start} ${index}`}
+                    event={event}
+                    day={day}
+                    isInWeek
+                    calendar={calendar.calendars.find(({ id }) => id === event.calendarId)}
+                  />
+                ))}
                 {dayTasks.map(task => (
                   <li
                     key={task.id}
-                    className={`break-words rounded-xl px-4 py-2.5 font-medium leading-snug xl:px-3 xl:text-sm ${
+                    className={`flex gap-2 rounded-xl px-4 py-2.5 font-medium leading-snug xl:gap-1.5 xl:px-2.5 xl:text-sm ${
                       task.completed ? 'bg-zinc-100 text-zinc-600 line-through' : 'bg-accent text-white'
                     }`}
                   >
-                    <bdi>{taskTitle(task) || t('tasks.untitled')}</bdi>
+                    {task.completed
+                      ? <CheckCircle2 className="h-5 w-5 flex-none xl:h-4 xl:w-4" aria-hidden="true" />
+                      : <Circle className="h-5 w-5 flex-none xl:h-4 xl:w-4" aria-hidden="true" />}
+                    <span className="min-w-0 hyphens-auto break-words">
+                      <bdi>{taskTitle(task) || t('tasks.untitled')}</bdi>
+                    </span>
                   </li>
                 ))}
-                {dayTasks.length === 0 && <li className="py-2 text-zinc-600 xl:text-sm">{t('calendar.nothing')}</li>}
+                {isEmpty && calendar.isComplete && <li className="py-2 text-zinc-600 xl:text-sm">{t('calendar.nothing')}</li>}
               </ul>
             </li>
           );
         })}
       </ol>
 
-      <p className="mt-6 text-zinc-600">{t('calendar.onlyTasks')}</p>
       <a
         href="https://calendar.google.com/"
         target="_blank"
         rel="noreferrer"
-        className="mt-1 inline-flex min-h-11 items-center gap-2 font-medium text-accent underline underline-offset-4"
+        className="mt-6 inline-flex min-h-11 items-center gap-2 font-medium text-accent underline underline-offset-4"
       >
         {t('calendar.openGoogle')}
         <ExternalLink className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />

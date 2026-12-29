@@ -64,6 +64,7 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
       for (const name of ['today', 'calendar', 'tasks', 'more']) {
         await openPage(page, name, texts);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        if (name === 'calendar') await expect(page.getByRole('group', { name: texts.calendar.choose })).toBeVisible();
         await expectOwnLanguageThatFits(page, code);
       }
       for (const way of ['task', 'text', 'photo']) {

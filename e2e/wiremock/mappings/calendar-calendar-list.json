@@ -10,8 +10,24 @@
     },
     "jsonBody": {
       "items": [
-        { "id": "primary", "summary": "Min kalender", "accessRole": "owner" },
-        { "id": "work-calendar", "summary": "Jobb - blockerad tid", "accessRole": "owner" }
+        {
+          "id": "primary",
+          "summary": "Min kalender",
+          "backgroundColor": "#9fe1e7",
+          "accessRole": "owner"
+        },
+        {
+          "id": "work-calendar",
+          "summary": "Jobb - blockerad tid",
+          "backgroundColor": "#616161",
+          "accessRole": "owner"
+        },
+        {
+          "id": "family",
+          "summary": "Hemma hos oss",
+          "backgroundColor": "#16a765",
+          "accessRole": "reader"
+        }
       ]
     }
   }

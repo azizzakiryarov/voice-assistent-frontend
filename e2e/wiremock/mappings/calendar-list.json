@@ -9,7 +9,20 @@
       "Content-Type": "application/json; charset=utf-8"
     },
     "jsonBody": {
-      "items": []
+      "items": [
+        {
+          "id": "evt-dentist",
+          "summary": "Tandläkare",
+          "start": {
+            "dateTime": "2027-03-16T08:30:00+01:00",
+            "timeZone": "Europe/Stockholm"
+          },
+          "end": {
+            "dateTime": "2027-03-16T09:00:00+01:00",
+            "timeZone": "Europe/Stockholm"
+          }
+        }
+      ]
     }
   }
 }

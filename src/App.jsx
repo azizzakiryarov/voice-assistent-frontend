@@ -38,6 +38,7 @@ function App() {
   const [isAdding, setIsAdding] = useState(false);
   const [tasks, setTasks] = useState(null); // null until the first list has arrived
   const [notifications, setNotifications] = useState([]);
+  const [calendarVersion, setCalendarVersion] = useState(0); // goes up when something was added to the calendar
   const isSignedIn = Boolean(currentUser?.authenticated);
   const [changes] = useState(createChangeQueue);
   const lastLoad = useRef(0);
@@ -222,9 +223,17 @@ function App() {
         <main className="min-w-0 max-w-6xl flex-1 px-5 pb-32 pt-5 md:px-11 md:pb-16 md:pt-9">
           {!tasks && page !== 'more' && <p className="text-zinc-600">{t('tasks.loading')}</p>}
           {tasks && page === 'today' && (
-            <TodayPage today={today} tasks={tasks} taskActions={taskActions} onChoose={handleChoose} />
+            <TodayPage
+              today={today}
+              tasks={tasks}
+              taskActions={taskActions}
+              onChoose={handleChoose}
+              calendarVersion={calendarVersion}
+            />
           )}
-          {tasks && page === 'calendar' && <CalendarPage today={today} tasks={tasks} />}
+          {tasks && page === 'calendar' && (
+            <CalendarPage today={today} tasks={tasks} calendarVersion={calendarVersion} />
+          )}
           {tasks && page === 'tasks' && (
             <TasksPage today={today} tasks={tasks} taskActions={taskActions} onSync={handleSync} isSyncing={isSyncing} />
           )}
@@ -239,6 +248,7 @@ function App() {
         onApproved={() => {
           loadTasks();
           loadSyncStatus();
+          setCalendarVersion(previous => previous + 1);
         }}
         addNotification={addNotification}
       />
