@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Calendar, Check, ChevronDown, Trash2 } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 /**
  * @typedef {Object} TaskListItemData
@@ -17,11 +18,11 @@ import { Calendar, Check, ChevronDown, Trash2 } from 'lucide-react';
  *   task: TaskListItemData,
  *   onToggle: (id: string|number, completed: boolean) => void,
  *   onDelete: (id: string|number) => void,
- *   formatDate: (dateString: string) => string,
  *   isOverdue: (dateString: string) => boolean
  * }} props
  */
-export function TaskListItem({ task, onToggle, onDelete, formatDate, isOverdue }) {
+export function TaskListItem({ task, onToggle, onDelete, isOverdue }) {
+  const { t, formatDate } = useLanguage();
   const [isExpanded, setIsExpanded] = useState(false);
   const hasDueDate = Boolean(task.dueDate);
   const overdue = hasDueDate && isOverdue(task.dueDate) && !task.completed;
@@ -38,7 +39,7 @@ export function TaskListItem({ task, onToggle, onDelete, formatDate, isOverdue }
             setIsExpanded(prev => !prev);
           }
         }}
-        className={`group grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 px-4 py-3 text-left outline-none transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 sm:px-5 ${
+        className={`group grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 px-4 py-3 text-start outline-none transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 sm:px-5 ${
           task.completed ? 'bg-zinc-50 text-zinc-400' : 'bg-white text-zinc-950'
         }`}
         aria-expanded={isExpanded}
@@ -47,7 +48,7 @@ export function TaskListItem({ task, onToggle, onDelete, formatDate, isOverdue }
           type="button"
           role="checkbox"
           aria-checked={task.completed}
-          aria-label={task.completed ? 'Markera som ej slutförd' : 'Markera som slutförd'}
+          aria-label={t(task.completed ? 'tasks.markNotDone' : 'tasks.markDone')}
           onClick={(event) => {
             event.stopPropagation();
             onToggle(task.id, task.completed);
@@ -67,7 +68,7 @@ export function TaskListItem({ task, onToggle, onDelete, formatDate, isOverdue }
               task.completed ? 'text-zinc-400 line-through' : 'text-zinc-950'
             }`}
           >
-            {task.title}
+            <bdi>{task.title}</bdi>
           </p>
           <p
             className={`mt-1 break-words text-xs leading-5 sm:text-sm ${
@@ -80,7 +81,7 @@ export function TaskListItem({ task, onToggle, onDelete, formatDate, isOverdue }
             <p className={`mt-1 inline-flex items-center gap-1 text-xs ${overdue ? 'text-rose-600' : 'text-blue-600'}`}>
               <Calendar className="h-3.5 w-3.5" />
               {formatDate(task.dueDate)}
-              {overdue && ' · Försenad'}
+              {overdue && ` · ${t('tasks.overdue')}`}
             </p>
           )}
         </div>
@@ -92,7 +93,7 @@ export function TaskListItem({ task, onToggle, onDelete, formatDate, isOverdue }
           />
           <button
             type="button"
-            aria-label="Ta bort task"
+            aria-label={t('tasks.remove')}
             onClick={(event) => {
               event.stopPropagation();
               onDelete(task.id);
@@ -105,28 +106,28 @@ export function TaskListItem({ task, onToggle, onDelete, formatDate, isOverdue }
       </div>
 
       {isExpanded && (
-        <div className="space-y-3 bg-zinc-50 px-4 pb-4 pl-[3.25rem] pr-5 text-sm text-zinc-600 sm:pl-[3.75rem]">
+        <div className="space-y-3 bg-zinc-50 px-4 pb-4 ps-[3.25rem] pe-5 text-sm text-zinc-600 sm:ps-[3.75rem]">
           {task.description && (
-            <p className="break-words leading-6 text-zinc-700">{task.description}</p>
+            <p dir="auto" className="break-words leading-6 text-zinc-700">{task.description}</p>
           )}
           <dl className="grid gap-2 sm:grid-cols-[7rem_minmax(0,1fr)]">
-            <dt className="text-xs font-medium uppercase text-zinc-400">ID</dt>
+            <dt className="text-xs font-medium uppercase text-zinc-400">{t('tasks.id')}</dt>
             <dd className="break-all">{task.id}</dd>
-            <dt className="text-xs font-medium uppercase text-zinc-400">Status</dt>
-            <dd>{task.completed ? 'Slutförd' : 'Ej slutförd'}</dd>
+            <dt className="text-xs font-medium uppercase text-zinc-400">{t('tasks.status')}</dt>
+            <dd>{t(task.completed ? 'tasks.done' : 'tasks.notDone')}</dd>
             {task.syncStatus && (
               <>
-                <dt className="text-xs font-medium uppercase text-zinc-400">Källa</dt>
-                <dd>{task.syncStatus === 'GOOGLE_TASKS_IMPORTED' ? 'Google Tasks' : 'Lokal uppgift'}</dd>
+                <dt className="text-xs font-medium uppercase text-zinc-400">{t('tasks.source')}</dt>
+                <dd>{t(task.syncStatus === 'GOOGLE_TASKS_IMPORTED' ? 'sync.tasks' : 'tasks.local')}</dd>
               </>
             )}
           </dl>
           {hasDueDate && (
             <div className="grid gap-1 sm:grid-cols-[7rem_minmax(0,1fr)]">
-              <span className="text-xs font-medium uppercase tracking-wide text-zinc-400">Slutdatum</span>
+              <span className="text-xs font-medium uppercase tracking-wide text-zinc-400">{t('tasks.dueDate')}</span>
               <span>
                 {formatDate(task.dueDate)}
-                {overdue && ' · Försenad'}
+                {overdue && ` · ${t('tasks.overdue')}`}
               </span>
             </div>
           )}

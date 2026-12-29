@@ -1,0 +1,269 @@
+{
+  "language": {
+    "name": "English",
+    "locale": "en-GB",
+    "direction": "ltr"
+  },
+  "app": {
+    "title": "Voice assistant",
+    "tagline": "Tasks, voice commands and Google sync for your account.",
+    "language": "Language",
+    "loadingProfile": "Loading profile..."
+  },
+  "auth": {
+    "intro": "Sign in with Google to manage your tasks, meetings and sync.",
+    "login": "Sign in with Google",
+    "logout": "Sign out"
+  },
+  "common": {
+    "add": "Add",
+    "approve": "Approve",
+    "cancel": "Cancel",
+    "close": "Close",
+    "saving": "Saving...",
+    "creating": "Creating...",
+    "description": "Description",
+    "withDetail": "{{message}} ({{detail}})",
+    "summary": "Summary",
+    "created": "Created. Calendar events: {{events}}, tasks: {{todos}}"
+  },
+  "tasks": {
+    "heading": "To do",
+    "count_one": "{{count}} item",
+    "count_other": "{{count}} items",
+    "newPlaceholder": "Add a new task...",
+    "addDueDate": "Add due date",
+    "dueDate": "Due date",
+    "dueDateValue": "Due date: {{date}}",
+    "dueDateInfo": "Due {{date}}",
+    "dueDateSet": "Date set to {{date}}",
+    "overdue": "Overdue",
+    "loading": "Loading tasks...",
+    "empty": "No tasks yet",
+    "untitled": "Untitled task",
+    "completedHeading": "Completed ({{number}})",
+    "markDone": "Mark as completed",
+    "markNotDone": "Mark as not completed",
+    "remove": "Delete task",
+    "synced": "Synced with Google Tasks",
+    "local": "Local task",
+    "idInfo": "ID {{id}}",
+    "id": "ID",
+    "status": "Status",
+    "done": "Completed",
+    "notDone": "Not completed",
+    "source": "Source",
+    "descriptionRequired": "Please enter a description",
+    "created": "New task created",
+    "markedDone": "Marked as completed",
+    "markedNotDone": "Marked as not completed",
+    "removed": "\"{{title}}\" has been deleted",
+    "errors": {
+      "load": "Could not load tasks",
+      "create": "Could not create the task",
+      "update": "Could not update the status",
+      "remove": "Could not delete the task"
+    }
+  },
+  "sync": {
+    "heading": "Sync status",
+    "calendar": "Google Calendar",
+    "tasks": "Google Tasks",
+    "start": "Sync Google Tasks",
+    "running": "Syncing...",
+    "done": "Google Tasks synced. New: {{imported}}, updated: {{updated}}",
+    "error": "Could not sync Google Tasks",
+    "state": {
+      "CONNECTED": "Connected",
+      "DISCONNECTED": "Not connected",
+      "CHECKING": "Checking"
+    }
+  },
+  "overview": {
+    "heading": "Overview",
+    "total": "Total",
+    "done": "Done",
+    "fromGoogle": "From Google Tasks"
+  },
+  "voice": {
+    "record": "Record a voice command",
+    "stop": "Stop recording",
+    "recording": "Recording...",
+    "recorded": "Recording finished",
+    "recordingLabel": "Recording",
+    "waiting": "Waiting for an answer: {{time}} left",
+    "transcription": "Transcript",
+    "ready": "Voice command ready for review",
+    "review": "Review voice command",
+    "unknown": "The command could not be understood.",
+    "titlePlaceholder": "Title",
+    "participant": "Participant",
+    "participantEmail": "Email, optional",
+    "start": "Start",
+    "end": "End",
+    "todoSaved": "The task has been saved",
+    "meetingSaved": "The meeting has been created in Google Calendar",
+    "meetingNotSynced": "The meeting is saved, but the Google sync failed",
+    "handled": "The voice command has been handled",
+    "cancelled": "Voice command cancelled",
+    "currentUrl": "Current URL: {{url}}",
+    "type": {
+      "TODO": "Task",
+      "MEETING": "Meeting",
+      "UNKNOWN": "Unknown"
+    },
+    "languages": {
+      "label": "Language you speak",
+      "sv": "Swedish",
+      "ru": "Russian",
+      "en": "English",
+      "auto": "Automatic"
+    },
+    "errors": {
+      "approve": "Could not approve the voice command",
+      "mediaDevices": "The browser cannot use the microphone",
+      "recorder": "The browser cannot record sound",
+      "insecure": "The microphone needs HTTPS or localhost",
+      "timeout": "The voice analysis took too long. Try a shorter recording.",
+      "analyze": "Could not analyse the recording",
+      "recording": "Recording error",
+      "microphone": "Could not access the microphone",
+      "denied": "Microphone blocked. Allow it in the browser and try again.",
+      "missing": "No microphone found",
+      "unsupported": "The microphone is not supported"
+    }
+  },
+  "email": {
+    "heading": "Verify email address",
+    "intro": "We found this email address in your recording. Check that it is correct, or edit it if needed:",
+    "placeholder": "name@example.com",
+    "confirm": "Confirm",
+    "error": "Something went wrong when confirming the email address.",
+    "verified": "Email address verified: {{email}}",
+    "cancelled": "Email verification cancelled",
+    "verifiedLabel": "Verified email: {{email}}"
+  },
+  "analysis": {
+    "heading": "Analyse text",
+    "titlePlaceholder": "Title or source, e.g. Email from school",
+    "sourceType": "Type of text",
+    "textPlaceholder": "Paste the email or text here...",
+    "characters": "{{used}}/{{max}} characters",
+    "running": "Analysing...",
+    "status": {
+      "STARTING": "Starting the analysis...",
+      "PENDING": "Waiting in the queue...",
+      "RUNNING": "Analysing with the local AI model...",
+      "SUCCEEDED": "The analysis is done",
+      "FAILED": "The analysis failed"
+    },
+    "textRequired": "Paste or write a text first",
+    "ready": "The text has been analysed and is ready for review",
+    "warnings": "Warnings",
+    "events": "Suggested calendar events",
+    "todos": "Suggested tasks",
+    "information": "Information",
+    "include": "Include: {{title}}",
+    "title": "Title",
+    "start": "Start",
+    "end": "End",
+    "allDay": "All day",
+    "category": "Category",
+    "urgency": "Urgency",
+    "location": "Location",
+    "source": "Source: {{text}}",
+    "deadlineType": "Deadline type",
+    "deadline": "Deadline",
+    "approveSelected": "Approve selected ({{number}})",
+    "selectOne": "Choose at least one item to create",
+    "errors": {
+      "timeout": "The text analysis took too long. Try again when the model is free.",
+      "analyze": "Could not analyse the text",
+      "create": "Could not create the selected items"
+    }
+  },
+  "category": {
+    "SCHOOL": "School",
+    "WORK": "Work",
+    "FAMILY": "Family",
+    "HEALTH": "Health",
+    "FINANCE": "Finance",
+    "TRAVEL": "Travel",
+    "AUTHORITY": "Authority",
+    "MEETING": "Meeting",
+    "OTHER": "Other"
+  },
+  "urgency": {
+    "CRITICAL": "Critical",
+    "HIGH": "High",
+    "MEDIUM": "Medium",
+    "LOW": "Low"
+  },
+  "deadlineType": {
+    "EXACT_DATE": "Exact date",
+    "EXACT_DATE_TIME": "Exact date and time",
+    "AS_SOON_AS_POSSIBLE": "As soon as possible",
+    "EARLIEST_CONVENIENCE": "When convenient",
+    "RECURRING": "Recurring",
+    "NONE": "No deadline",
+    "UNKNOWN": "Unknown"
+  },
+  "sourceType": {
+    "EMAIL": "Email",
+    "LETTER": "Letter",
+    "MESSAGE": "Message",
+    "WEB": "Web page",
+    "NOTE": "Note",
+    "OTHER": "Other"
+  },
+  "warning": {
+    "YEAR_INFERRED": "The year is a guess",
+    "MISSING_EXACT_DEADLINE": "No exact deadline",
+    "IGNORED_EXACT_DEADLINE": "The exact date is not used",
+    "DATE_IN_PAST": "The date has passed",
+    "INVALID_EVENT_DATE": "The date could not be checked",
+    "DEADLINE_IN_PAST": "The deadline has passed",
+    "INVALID_TODO_DEADLINE": "The deadline could not be checked",
+    "UNCLEAR_HANDWRITING": "Unclear handwriting",
+    "MISSING_DATE": "No date found",
+    "NO_ACTIONABLE_ITEMS": "No reliable suggestions"
+  },
+  "scan": {
+    "heading": "Scan a form",
+    "intro": "Take a photo of a paper form. Suggestions are always drafts until you approve them.",
+    "choose": "Take or choose a photo",
+    "running": "Reading the form...",
+    "analyze": "Analyse photo",
+    "formats": "JPEG, PNG or WebP, up to 10 MB.",
+    "preview": "Preview of the chosen form",
+    "type": "Type",
+    "child": "Child",
+    "childUnknown": "Not identified",
+    "confidence": "Estimated confidence",
+    "checkFirst": "Check before approving",
+    "showText": "Show the text that was read",
+    "events": "Calendar events",
+    "todos": "Tasks",
+    "removeEvent": "Remove calendar event",
+    "removeTodo": "Remove task",
+    "approve": "Approve suggestions ({{number}})",
+    "cancel": "Cancel – create nothing",
+    "ready": "The form has been read and is ready for review",
+    "cancelled": "The form review was cancelled. Nothing was created.",
+    "wrongType": "Choose a JPEG, PNG or WebP photo",
+    "tooLarge": "The photo can be at most 10 MB",
+    "photoRequired": "Take or choose a photo of the form first",
+    "keepOne": "Keep at least one suggestion, or cancel the review",
+    "errors": {
+      "read": "Could not read the form. Try a sharper photo.",
+      "approve": "Could not approve the form"
+    }
+  },
+  "formType": {
+    "daycare_schedule": "Preschool schedule",
+    "school_activity": "School activity",
+    "appointment": "Appointment",
+    "deadline": "Deadline",
+    "other": "Other"
+  }
+}

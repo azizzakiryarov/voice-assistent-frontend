@@ -1,4 +1,5 @@
 import { TaskListItem } from './TaskListItem';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 /**
  * @typedef {Object} TodoItem
@@ -10,10 +11,10 @@ import { TaskListItem } from './TaskListItem';
  * @property {string|null|undefined} syncStatus
  */
 
-const splitDescription = (description) => {
+const splitDescription = (description, untitled) => {
   const trimmedDescription = description?.trim();
   if (!trimmedDescription) {
-    return { title: 'Namnlös uppgift', details: '' };
+    return { title: untitled, details: '' };
   }
 
   const [firstLine, ...remainingLines] = trimmedDescription.split(/\r?\n/);
@@ -23,8 +24,7 @@ const splitDescription = (description) => {
   };
 };
 
-const getTaskInformation = (todo, formatDate) => {
-  const { details: descriptionDetails } = splitDescription(todo.description);
+const getTaskInformation = (todo, descriptionDetails, { t, formatDate }) => {
   const informationParts = [];
 
   if (descriptionDetails) {
@@ -32,25 +32,25 @@ const getTaskInformation = (todo, formatDate) => {
   }
 
   if (todo.dueDate) {
-    informationParts.push(`Slutdatum ${formatDate(todo.dueDate)}`);
+    informationParts.push(t('tasks.dueDateInfo', { date: formatDate(todo.dueDate) }));
   }
 
   if (todo.syncStatus) {
-    informationParts.push(todo.syncStatus.startsWith('GOOGLE_TASKS') ? 'Synkad med Google Tasks' : 'Lokal uppgift');
+    informationParts.push(t(todo.syncStatus.startsWith('GOOGLE_TASKS') ? 'tasks.synced' : 'tasks.local'));
   }
 
-  informationParts.push(`ID ${todo.id}`);
+  informationParts.push(t('tasks.idInfo', { id: String(todo.id) }));
 
   return informationParts.join(' · ');
 };
 
-const toTaskListItemData = (todo, formatDate) => {
-  const descriptionParts = splitDescription(todo.description);
+const toTaskListItemData = (todo, languageTools) => {
+  const descriptionParts = splitDescription(todo.description, languageTools.t('tasks.untitled'));
 
   return {
     id: todo.id,
     title: todo.title?.trim() || descriptionParts.title,
-    information: getTaskInformation(todo, formatDate),
+    information: getTaskInformation(todo, descriptionParts.details, languageTools),
     description: todo.description?.trim() || '',
     completed: Boolean(todo.completed),
     dueDate: todo.dueDate,
@@ -63,18 +63,19 @@ const toTaskListItemData = (todo, formatDate) => {
  *   todos: TodoItem[],
  *   onToggleTodo: (id: string|number, completed: boolean) => void,
  *   onDeleteTodo: (id: string|number) => void,
- *   formatDate: (dateString: string) => string,
  *   isOverdue: (dateString: string) => boolean
  * }} props
  */
-export function TaskList({ todos, onToggleTodo, onDeleteTodo, formatDate, isOverdue }) {
+export function TaskList({ todos, onToggleTodo, onDeleteTodo, isOverdue }) {
+  const languageTools = useLanguage();
+  const { t } = languageTools;
   const openTasks = todos.filter(todo => !todo.completed);
   const completedTasks = todos.filter(todo => todo.completed);
 
   if (todos.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-zinc-300 bg-white p-8 text-center text-sm text-zinc-500">
-        Inga att göra-poster ännu
+        {t('tasks.empty')}
       </div>
     );
   }
@@ -85,10 +86,9 @@ export function TaskList({ todos, onToggleTodo, onDeleteTodo, formatDate, isOver
         {openTasks.map(todo => (
           <TaskListItem
             key={todo.id}
-            task={toTaskListItemData(todo, formatDate)}
+            task={toTaskListItemData(todo, languageTools)}
             onToggle={onToggleTodo}
             onDelete={onDeleteTodo}
-            formatDate={formatDate}
             isOverdue={isOverdue}
           />
         ))}
@@ -97,16 +97,15 @@ export function TaskList({ todos, onToggleTodo, onDeleteTodo, formatDate, isOver
       {completedTasks.length > 0 && (
         <div className={openTasks.length > 0 ? 'border-t border-zinc-200' : ''}>
           <div className="flex min-h-12 items-center px-4 text-sm font-medium text-zinc-700 sm:px-5">
-            Slutförda ({completedTasks.length})
+            {t('tasks.completedHeading', { number: completedTasks.length })}
           </div>
           <ul>
             {completedTasks.map(todo => (
               <TaskListItem
                 key={todo.id}
-                task={toTaskListItemData(todo, formatDate)}
+                task={toTaskListItemData(todo, languageTools)}
                 onToggle={onToggleTodo}
                 onDelete={onDeleteTodo}
-                formatDate={formatDate}
                 isOverdue={isOverdue}
               />
             ))}

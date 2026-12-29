@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { X, Check } from 'lucide-react';
 import { confirmEmail } from '../api';
+import { useLanguage } from '../i18n/LanguageContext';
 
 export function EmailVerificationModal({ email, onConfirm, onCancel, transcription }) {
+  const { t } = useLanguage();
   const [editedEmail, setEditedEmail] = useState(email);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
@@ -16,7 +18,7 @@ export function EmailVerificationModal({ email, onConfirm, onCancel, transcripti
       await confirmEmail(editedEmail, transcription);
       onConfirm(editedEmail);
     } catch (err) {
-      setError('Det uppstod ett fel vid bekräftelse av mejladressen.');
+      setError(t('email.error'));
       console.error(err);
     } finally {
       setIsSubmitting(false);
@@ -27,9 +29,10 @@ export function EmailVerificationModal({ email, onConfirm, onCancel, transcripti
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-md">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-bold text-gray-800">Verifiera e-postadress</h2>
+          <h2 className="text-xl font-bold text-gray-800">{t('email.heading')}</h2>
           <button 
             onClick={onCancel}
+            aria-label={t('common.close')}
             className="text-gray-500 hover:text-gray-700"
           >
             <X className="w-5 h-5" />
@@ -37,8 +40,7 @@ export function EmailVerificationModal({ email, onConfirm, onCancel, transcripti
         </div>
         
         <p className="text-gray-600 mb-4">
-          Vi hittade följande e-postadress i din inspelning. 
-          Kontrollera att den är korrekt eller redigera vid behov:
+          {t('email.intro')}
         </p>
         
         <form onSubmit={handleSubmit}>
@@ -47,7 +49,7 @@ export function EmailVerificationModal({ email, onConfirm, onCancel, transcripti
             value={editedEmail}
             onChange={(e) => setEditedEmail(e.target.value)}
             className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4"
-            placeholder="exempel@domän.se"
+            placeholder={t('email.placeholder')}
             required
           />
           
@@ -68,7 +70,7 @@ export function EmailVerificationModal({ email, onConfirm, onCancel, transcripti
               ) : (
                 <>
                   <Check className="w-5 h-5" />
-                  <span>Bekräfta</span>
+                  <span>{t('email.confirm')}</span>
                 </>
               )}
             </button>
@@ -78,7 +80,7 @@ export function EmailVerificationModal({ email, onConfirm, onCancel, transcripti
               onClick={onCancel}
               className="flex-1 bg-gray-200 text-gray-800 py-2 px-4 rounded-lg hover:bg-gray-300 transition-colors"
             >
-              Avbryt
+              {t('common.cancel')}
             </button>
           </div>
         </form>

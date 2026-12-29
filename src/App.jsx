@@ -16,6 +16,8 @@ import { EmailVerificationModal } from './components/EmailVerificationModal';
 import { TaskList } from './components/TaskList/TaskList';
 import { TextAnalysisPanel } from './components/TextAnalysisPanel';
 import { FormScanPanel } from './components/FormScanPanel';
+import { LanguagePicker } from './components/LanguagePicker';
+import { useLanguage } from './i18n/LanguageContext';
 import {
   approveVoiceCommand,
   createTodo,
@@ -30,6 +32,7 @@ import {
 } from './api';
 
 function App() {
+  const { t, codeText, errorText, formatDate } = useLanguage();
   const [newTodo, setNewTodo] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -107,7 +110,7 @@ function App() {
       setTodos(await fetchTodos());
     } catch (error) {
       console.error('Failed to load todos:', error);
-      addNotification('Kunde inte ladda att göra-poster', 'error');
+      addNotification(t('tasks.errors.load'), 'error');
     } finally {
       setIsLoading(false);
     }
@@ -130,14 +133,14 @@ function App() {
       setIsSyncingGoogleTasks(true);
       const result = await syncGoogleTasks();
       addNotification(
-        `Google Tasks synkade: ${result.importedCount || 0} nya, ${result.updatedCount || 0} uppdaterade`,
+        t('sync.done', { imported: result.importedCount || 0, updated: result.updatedCount || 0 }),
         'success'
       );
       await loadTodos();
       await loadSyncStatus();
     } catch (error) {
       console.error('Failed to sync Google Tasks:', error);
-      addNotification(error.response?.data?.message || 'Kunde inte synka Google Tasks', 'error');
+      addNotification(errorText('sync.error', error.response?.data?.message), 'error');
     } finally {
       setIsSyncingGoogleTasks(false);
     }
@@ -147,7 +150,7 @@ function App() {
     setPendingVoiceCommand(preview);
     setTranscription(preview.transcription || '');
     setNewTodo(preview.transcription || '');
-    addNotification('Röstkommando redo för granskning', 'info');
+    addNotification(t('voice.ready'), 'info');
   };
 
   const updatePendingVoiceCommand = (section, field, value) => {
@@ -185,22 +188,22 @@ function App() {
       const result = await approveVoiceCommand(pendingVoiceCommand);
 
       if (result?.type === 'TODO') {
-        addNotification('Att göra-post har sparats', 'success');
+        addNotification(t('voice.todoSaved'), 'success');
         loadTodos();
       } else if (result?.type === 'MEETING') {
         addNotification(
-          result.googleSynced ? 'Möte har skapats i Google Kalender' : 'Möte sparat, men Google-synk misslyckades',
+          t(result.googleSynced ? 'voice.meetingSaved' : 'voice.meetingNotSynced'),
           result.googleSynced ? 'success' : 'warning'
         );
         loadSyncStatus();
       } else {
-        addNotification('Röstkommandot har behandlats', 'success');
+        addNotification(t('voice.handled'), 'success');
       }
       setPendingVoiceCommand(null);
       setNewTodo('');
     } catch (error) {
       console.error('Failed to approve voice command:', error);
-      addNotification(error.response?.data?.message || 'Kunde inte godkänna röstkommandot', 'error');
+      addNotification(errorText('voice.errors.approve', error.response?.data?.message), 'error');
     } finally {
       setIsApprovingVoiceCommand(false);
     }
@@ -208,13 +211,13 @@ function App() {
 
   const cancelPendingVoiceCommand = () => {
     setPendingVoiceCommand(null);
-    addNotification('Röstkommando avbrutet', 'info');
+    addNotification(t('voice.cancelled'), 'info');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!newTodo.trim()) {
-      addNotification('Du måste ange en beskrivning', 'warning');
+      addNotification(t('tasks.descriptionRequired'), 'warning');
       return;
     }
 
@@ -235,12 +238,12 @@ function App() {
 
       const createdTodo = await createTodo(todoData);
       setTodos(prevTodos => [...prevTodos, createdTodo]);
-      addNotification('Ny att göra-post har skapats', 'success');
+      addNotification(t('tasks.created'), 'success');
       resetForm();
       loadTodos();
     } catch (error) {
       console.error('Failed to create todo:', error);
-      addNotification('Kunde inte skapa att göra-post', 'error');
+      addNotification(t('tasks.errors.create'), 'error');
     }
   };
 
@@ -253,7 +256,7 @@ function App() {
       );
 
       await updateTodo(id, { completed: !completed });
-      addNotification(`Markerad som ${!completed ? 'slutförd' : 'ej slutförd'}`, 'success');
+      addNotification(t(completed ? 'tasks.markedNotDone' : 'tasks.markedDone'), 'success');
     } catch (error) {
       console.error('Failed to toggle todo:', error);
       setTodos(prevTodos =>
@@ -261,7 +264,7 @@ function App() {
           todo.id === id ? { ...todo, completed } : todo
         )
       );
-      addNotification('Kunde inte uppdatera status', 'error');
+      addNotification(t('tasks.errors.update'), 'error');
     }
   };
 
@@ -270,11 +273,13 @@ function App() {
       const todoToDelete = todos.find(todo => todo.id === id);
       setTodos(prevTodos => prevTodos.filter(todo => todo.id !== id));
       await deleteTodo(id);
-      addNotification(`"${todoToDelete?.description.substring(0, 20)}${todoToDelete?.description.length > 20 ? '...' : ''}" har tagits bort`, 'info');
+      const description = todoToDelete?.description || '';
+      const title = description.length > 20 ? `${description.substring(0, 20)}...` : description;
+      addNotification(t('tasks.removed', { title }), 'info');
     } catch (error) {
       console.error('Failed to delete todo:', error);
       loadTodos();
-      addNotification('Kunde inte ta bort post', 'error');
+      addNotification(t('tasks.errors.remove'), 'error');
     }
   };
 
@@ -290,17 +295,12 @@ function App() {
   const handleConfirmEmail = (email) => {
     setVerifiedEmails([...verifiedEmails, email]);
     setIsVerifyingEmail(false);
-    addNotification(`E-postadress verifierad: ${email}`, 'success');
+    addNotification(t('email.verified', { email }), 'success');
   };
 
   const handleCancelEmailVerification = () => {
     setIsVerifyingEmail(false);
-    addNotification('E-postverifiering avbruten', 'info');
-  };
-
-  const formatDate = (dateString) => {
-    if (!dateString) return '';
-    return new Date(dateString).toLocaleDateString('sv-SE');
+    addNotification(t('email.cancelled'), 'info');
   };
 
   const isOverdue = (dateString) => {
@@ -338,7 +338,7 @@ function App() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-zinc-100 p-6">
         <div className="rounded-lg border border-zinc-200 bg-white px-5 py-4 text-sm text-zinc-700 shadow-sm">
-          Laddar profil...
+          {t('app.loadingProfile')}
         </div>
       </div>
     );
@@ -349,9 +349,9 @@ function App() {
       <div className="flex min-h-screen items-center justify-center bg-zinc-100 p-6">
         <div className="w-full max-w-md space-y-5 rounded-lg border border-zinc-200 bg-white p-6 shadow-sm">
           <div>
-            <h1 className="text-2xl font-semibold text-zinc-950">Röstassistent</h1>
+            <h1 className="text-2xl font-semibold text-zinc-950">{t('app.title')}</h1>
             <p className="mt-2 text-sm leading-6 text-zinc-600">
-              Logga in med Google för att hantera dina todos, möten och synkronisering.
+              {t('auth.intro')}
             </p>
           </div>
           <button
@@ -360,8 +360,9 @@ function App() {
             className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-zinc-950 px-4 text-sm font-medium text-white transition-colors hover:bg-zinc-800"
           >
             <LogIn className="h-5 w-5" />
-            Logga in med Google
+            {t('auth.login')}
           </button>
+          <LanguagePicker />
         </div>
       </div>
     );
@@ -369,7 +370,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-zinc-100 text-zinc-950">
-      <div className="fixed right-4 top-4 z-50 w-[min(22rem,calc(100vw-2rem))] space-y-2">
+      <div className="fixed end-4 top-4 z-50 w-[min(22rem,calc(100vw-2rem))] space-y-2">
         {notifications.map(notification => (
           <div
             key={notification.id}
@@ -386,6 +387,7 @@ function App() {
             </div>
             <button
               onClick={() => removeNotification(notification.id)}
+              aria-label={t('common.close')}
               className="rounded p-1 text-zinc-500 transition-colors hover:bg-white/70 hover:text-zinc-900"
             >
               <X className="h-4 w-4" />
@@ -397,11 +399,12 @@ function App() {
       <div className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 py-6 sm:px-6 lg:px-8">
         <header className="mb-6 flex flex-col gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold text-zinc-950">Röstassistent</h1>
-            <p className="mt-1 text-sm text-zinc-600">Todos, röstkommandon och Google-synk för ditt konto.</p>
+            <h1 className="text-2xl font-semibold text-zinc-950">{t('app.title')}</h1>
+            <p className="mt-1 text-sm text-zinc-600">{t('app.tagline')}</p>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+            <LanguagePicker />
             <div className="flex items-center gap-3 rounded-lg border border-zinc-200 bg-white px-3 py-2 shadow-sm">
               {currentUser.pictureUrl && (
                 <img
@@ -422,7 +425,7 @@ function App() {
               className="flex min-h-10 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 hover:text-zinc-950"
             >
               <LogOut className="h-4 w-4" />
-              Logga ut
+              {t('auth.logout')}
             </button>
           </div>
         </header>
@@ -435,22 +438,23 @@ function App() {
                   type="text"
                   value={newTodo}
                   onChange={(e) => setNewTodo(e.target.value)}
-                  placeholder="Lägg till en ny att göra-post..."
+                  dir="auto"
+                  placeholder={t('tasks.newPlaceholder')}
                   className="min-h-11 flex-1 rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-950 outline-none transition focus:border-zinc-500 focus:ring-4 focus:ring-zinc-100"
                 />
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <VoiceRecorder
                     onRecordingComplete={(url) => {
                       setCurrentAudioUrl(url);
-                      addNotification('Röstinspelning slutförd', 'success');
+                      addNotification(t('voice.recorded'), 'success');
                     }}
                     onPreviewReceived={handleVoicePreview}
                   />
                   <button
                     type="submit"
-                    className="min-h-11 rounded-lg bg-zinc-950 px-4 text-sm font-medium text-white transition-colors hover:bg-zinc-800"
+                    className="min-h-11 flex-1 sm:flex-none rounded-lg bg-zinc-950 px-4 text-sm font-medium text-white transition-colors hover:bg-zinc-800"
                   >
-                    Lägg till
+                    {t('common.add')}
                   </button>
                 </div>
               </div>
@@ -462,16 +466,17 @@ function App() {
                   className="flex min-h-9 items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950"
                 >
                   <Calendar className="h-4 w-4" />
-                  {dueDate ? `Slutdatum: ${formatDate(dueDate)}` : 'Lägg till slutdatum'}
+                  {dueDate ? t('tasks.dueDateValue', { date: formatDate(dueDate) }) : t('tasks.addDueDate')}
                 </button>
 
                 {showDatePicker && (
                   <input
                     type="date"
+                    aria-label={t('tasks.dueDate')}
                     value={dueDate}
                     onChange={(e) => {
                       setDueDate(e.target.value);
-                      addNotification(`Datum satt till ${formatDate(e.target.value)}`, 'info');
+                      addNotification(t('tasks.dueDateSet', { date: formatDate(e.target.value) }), 'info');
                     }}
                     className="min-h-9 rounded-lg border border-zinc-300 px-3 text-sm outline-none transition focus:border-zinc-500 focus:ring-4 focus:ring-zinc-100"
                     min={new Date().toISOString().split('T')[0]}
@@ -498,8 +503,8 @@ function App() {
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold text-zinc-950">Att göra</h2>
-                <p className="text-sm text-zinc-500">{todos.length} poster</p>
+                <h2 className="text-base font-semibold text-zinc-950">{t('tasks.heading')}</h2>
+                <p className="text-sm text-zinc-500">{t('tasks.count', { count: todos.length })}</p>
               </div>
               <button
                 type="button"
@@ -508,21 +513,21 @@ function App() {
                 className="flex min-h-10 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-800 shadow-sm transition-colors hover:bg-zinc-50 disabled:text-zinc-400"
               >
                 <RefreshCw className={`h-4 w-4 ${isSyncingGoogleTasks ? 'animate-spin' : ''}`} />
-                {isSyncingGoogleTasks ? 'Synkar...' : 'Synka Google Tasks'}
+                {t(isSyncingGoogleTasks ? 'sync.running' : 'sync.start')}
               </button>
             </div>
 
             {transcription && (
               <div className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm">
-                <h3 className="text-sm font-medium text-zinc-950">Transkribering</h3>
-                <p className="mt-1 text-sm text-zinc-600">{transcription}</p>
+                <h3 className="text-sm font-medium text-zinc-950">{t('voice.transcription')}</h3>
+                <p dir="auto" className="mt-1 text-sm text-zinc-600">{transcription}</p>
               </div>
             )}
 
             {currentAudioUrl && (
               <div className="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 bg-white p-3 text-sm text-zinc-600 shadow-sm">
                 <Volume2 className="h-4 w-4" />
-                <span>Röstinspelning</span>
+                <span>{t('voice.recordingLabel')}</span>
                 <audio src={currentAudioUrl} controls className="h-8" />
               </div>
             )}
@@ -530,9 +535,9 @@ function App() {
             {pendingVoiceCommand && (
               <div className="space-y-3 rounded-lg border border-teal-200 bg-teal-50 p-4 shadow-sm">
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-sm font-semibold text-zinc-950">Granska röstkommando</h3>
+                  <h3 className="text-sm font-semibold text-zinc-950">{t('voice.review')}</h3>
                   <span className="rounded-full border border-teal-200 bg-white px-2 py-1 text-xs font-medium text-teal-700">
-                    {pendingVoiceCommand.type}
+                    {codeText('voice.type', pendingVoiceCommand.type)}
                   </span>
                 </div>
 
@@ -543,10 +548,12 @@ function App() {
                       value={pendingVoiceCommand.todo?.description || ''}
                       onChange={(e) => updatePendingVoiceCommand('todo', 'description', e.target.value)}
                       className="min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-100"
-                      placeholder="Beskrivning"
+                      dir="auto"
+                      placeholder={t('common.description')}
                     />
                     <input
                       type="date"
+                      aria-label={t('tasks.dueDate')}
                       value={pendingVoiceCommand.todo?.dueDate || ''}
                       onChange={(e) => updatePendingVoiceCommand('todo', 'dueDate', e.target.value || null)}
                       className="min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-100"
@@ -561,17 +568,20 @@ function App() {
                       value={pendingVoiceCommand.meeting?.title || ''}
                       onChange={(e) => updatePendingVoiceCommand('meeting', 'title', e.target.value)}
                       className="min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-100"
-                      placeholder="Titel"
+                      dir="auto"
+                      placeholder={t('voice.titlePlaceholder')}
                     />
                     <div className="grid gap-3 sm:grid-cols-2">
                       <input
                         type="datetime-local"
+                        aria-label={t('voice.start')}
                         value={pendingVoiceCommand.meeting?.startTimestamp?.slice(0, 16) || ''}
                         onChange={(e) => updatePendingVoiceCommand('meeting', 'startTimestamp', e.target.value ? `${e.target.value}:00` : null)}
                         className="min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-100"
                       />
                       <input
                         type="datetime-local"
+                        aria-label={t('voice.end')}
                         value={pendingVoiceCommand.meeting?.endTimestamp?.slice(0, 16) || ''}
                         onChange={(e) => updatePendingVoiceCommand('meeting', 'endTimestamp', e.target.value ? `${e.target.value}:00` : null)}
                         className="min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-100"
@@ -583,14 +593,15 @@ function App() {
                         value={pendingVoiceCommand.meeting?.participants?.[0]?.name || ''}
                         onChange={(e) => updatePendingParticipant('name', e.target.value)}
                         className="min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-100"
-                        placeholder="Deltagare"
+                        dir="auto"
+                        placeholder={t('voice.participant')}
                       />
                       <input
                         type="email"
                         value={pendingVoiceCommand.meeting?.participants?.[0]?.email || ''}
                         onChange={(e) => updatePendingParticipant('email', e.target.value)}
                         className="min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-100"
-                        placeholder="E-post, valfritt"
+                        placeholder={t('voice.participantEmail')}
                       />
                     </div>
                   </>
@@ -598,7 +609,7 @@ function App() {
 
                 {pendingVoiceCommand.type === 'UNKNOWN' && (
                   <p className="text-sm text-zinc-700">
-                    {pendingVoiceCommand.message || 'Kommandot kunde inte tolkas.'}
+                    {t('voice.unknown')}
                   </p>
                 )}
 
@@ -609,14 +620,14 @@ function App() {
                     disabled={isApprovingVoiceCommand || pendingVoiceCommand.type === 'UNKNOWN'}
                     className="min-h-10 flex-1 rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white transition-colors hover:bg-emerald-700 disabled:bg-zinc-300"
                   >
-                    {isApprovingVoiceCommand ? 'Sparar...' : 'Godkänn'}
+                    {t(isApprovingVoiceCommand ? 'common.saving' : 'common.approve')}
                   </button>
                   <button
                     type="button"
                     onClick={cancelPendingVoiceCommand}
                     className="min-h-10 flex-1 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50"
                   >
-                    Avbryt
+                    {t('common.cancel')}
                   </button>
                 </div>
               </div>
@@ -625,18 +636,17 @@ function App() {
             {verifiedEmails.length > 0 && (
               <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
                 <Mail className="h-4 w-4" />
-                <span>Verifierad e-post: {verifiedEmails[verifiedEmails.length - 1]}</span>
+                <span>{t('email.verifiedLabel', { email: verifiedEmails[verifiedEmails.length - 1] })}</span>
               </div>
             )}
 
             {isLoading ? (
-              <div className="rounded-lg border border-zinc-200 bg-white p-6 text-center text-sm text-zinc-500 shadow-sm">Laddar todos...</div>
+              <div className="rounded-lg border border-zinc-200 bg-white p-6 text-center text-sm text-zinc-500 shadow-sm">{t('tasks.loading')}</div>
             ) : (
               <TaskList
                 todos={todos}
                 onToggleTodo={handleToggleTodo}
                 onDeleteTodo={handleDeleteTodo}
-                formatDate={formatDate}
                 isOverdue={isOverdue}
               />
             )}
@@ -644,32 +654,32 @@ function App() {
 
           <aside className="space-y-4">
             <div className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm">
-              <h2 className="text-sm font-semibold text-zinc-950">Synkstatus</h2>
+              <h2 className="text-sm font-semibold text-zinc-950">{t('sync.heading')}</h2>
               <div className="mt-3 space-y-2">
                 <div className={`flex items-center justify-between rounded-lg border px-3 py-2 text-sm ${syncBadgeClass(syncStatus?.googleCalendar)}`}>
-                  <span>Google Kalender</span>
-                  <span>{syncStatus?.googleCalendar || 'KONTROLLERAS'}</span>
+                  <span>{t('sync.calendar')}</span>
+                  <span>{codeText('sync.state', syncStatus?.googleCalendar || 'CHECKING')}</span>
                 </div>
                 <div className={`flex items-center justify-between rounded-lg border px-3 py-2 text-sm ${syncBadgeClass(syncStatus?.googleTasks)}`}>
-                  <span>Google Tasks</span>
-                  <span>{syncStatus?.googleTasks || 'KONTROLLERAS'}</span>
+                  <span>{t('sync.tasks')}</span>
+                  <span>{codeText('sync.state', syncStatus?.googleTasks || 'CHECKING')}</span>
                 </div>
               </div>
             </div>
 
             <div className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm">
-              <h2 className="text-sm font-semibold text-zinc-950">Översikt</h2>
+              <h2 className="text-sm font-semibold text-zinc-950">{t('overview.heading')}</h2>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <div className="rounded-lg bg-zinc-50 p-3">
-                  <p className="text-xs text-zinc-500">Totalt</p>
+                  <p className="text-xs text-zinc-500">{t('overview.total')}</p>
                   <p className="mt-1 text-xl font-semibold text-zinc-950">{todos.length}</p>
                 </div>
                 <div className="rounded-lg bg-zinc-50 p-3">
-                  <p className="text-xs text-zinc-500">Klara</p>
+                  <p className="text-xs text-zinc-500">{t('overview.done')}</p>
                   <p className="mt-1 text-xl font-semibold text-zinc-950">{completedCount}</p>
                 </div>
                 <div className="col-span-2 rounded-lg bg-zinc-50 p-3">
-                  <p className="text-xs text-zinc-500">Från Google Tasks</p>
+                  <p className="text-xs text-zinc-500">{t('overview.fromGoogle')}</p>
                   <p className="mt-1 text-xl font-semibold text-zinc-950">{googleTasksCount}</p>
                 </div>
               </div>
@@ -694,13 +704,17 @@ const style = document.createElement('style');
 style.innerHTML = `
   @keyframes slide-in {
     0% {
-      transform: translateX(100%);
+      transform: translateX(var(--slide-from, 100%));
       opacity: 0;
     }
     100% {
       transform: translateX(0);
       opacity: 1;
     }
+  }
+
+  [dir='rtl'] {
+    --slide-from: -100%;
   }
 
   .animate-slide-in {

@@ -132,7 +132,9 @@ export const analyzeTextWithJob = async (payload, onJobUpdate) => {
       return job.result;
     }
     if (job.status === 'FAILED') {
-      throw new Error(job.message || 'Kunde inte analysera texten');
+      const failure = new Error('Text analysis failed');
+      failure.serverMessage = job.message;
+      throw failure;
     }
 
     await new Promise(resolve => setTimeout(resolve, TEXT_ANALYSIS_POLL_INTERVAL_MS));
@@ -140,7 +142,7 @@ export const analyzeTextWithJob = async (payload, onJobUpdate) => {
     onJobUpdate?.(job);
   }
 
-  const timeoutError = new Error('Textanalysen tog för lång tid');
+  const timeoutError = new Error('Text analysis timed out');
   timeoutError.code = 'ECONNABORTED';
   throw timeoutError;
 };

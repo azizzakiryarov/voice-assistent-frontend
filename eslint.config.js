@@ -34,6 +34,18 @@ export default [
           argsIgnorePattern: '^_',
         },
       ],
+      // Texts belong in src/i18n/locales, so that the app works in every language.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXText[value=/\\p{L}{2}/u]',
+          message: 'Put the text in src/i18n/locales and show it with t().',
+        },
+        {
+          selector: 'JSXAttribute[name.name=/^(alt|aria-label|label|placeholder|title)$/] > Literal[value=/\\p{L}{2}/u]',
+          message: 'Put the text in src/i18n/locales and show it with t().',
+        },
+      ],
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true },

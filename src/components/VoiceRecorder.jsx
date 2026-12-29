@@ -1,17 +1,24 @@
 import { useEffect, useState, useRef } from 'react';
 import { Mic, Square, AlertCircle, Timer } from 'lucide-react';
 import { uploadVoiceRecording, VOICE_RECORDING_TIMEOUT_MS } from '../api.js';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const VOICE_LANGUAGE_OPTIONS = [
-  { value: 'sv', label: 'SV', title: 'Svenska' },
-  { value: 'ru', label: 'RU', title: 'Ryska' },
-  { value: 'en', label: 'EN', title: 'Engelska' },
-  { value: 'auto', label: 'Auto', title: 'Automatisk' },
+  { value: 'sv', label: 'SV' },
+  { value: 'ru', label: 'RU' },
+  { value: 'en', label: 'EN' },
+  { value: 'auto', label: 'Auto' },
 ];
 
-const normalizeVoiceLanguage = (value) => (
-  VOICE_LANGUAGE_OPTIONS.some(option => option.value === value) ? value : 'sv'
-);
+const isVoiceLanguage = (value) => VOICE_LANGUAGE_OPTIONS.some(option => option.value === value);
+
+// Browsers name the reason a microphone is unavailable.
+const MICROPHONE_ERRORS = {
+  NotAllowedError: 'voice.errors.denied',
+  NotFoundError: 'voice.errors.missing',
+  NotSupportedError: 'voice.errors.unsupported',
+  SecurityError: 'voice.errors.insecure',
+};
 
 const formatDuration = (milliseconds) => {
   const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000));
@@ -21,19 +28,22 @@ const formatDuration = (milliseconds) => {
 };
 
 export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
+  const { t, errorText, language } = useLanguage();
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingStartedAt, setProcessingStartedAt] = useState(null);
   const [processingRemainingMs, setProcessingRemainingMs] = useState(VOICE_RECORDING_TIMEOUT_MS);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(null); // { key, detail }, so the text follows the chosen language
   const [isSupported, setIsSupported] = useState(true);
-  const [voiceLanguage, setVoiceLanguage] = useState(() => {
+  const [chosenVoiceLanguage, setChosenVoiceLanguage] = useState(() => {
     try {
-      return normalizeVoiceLanguage(window.localStorage?.getItem('voice-assistant-language'));
+      return window.localStorage?.getItem('voice-assistant-language');
     } catch {
-      return 'sv';
+      return null;
     }
   });
+  // Until someone chooses, listen for the app's language, or detect it when speech in it is not supported.
+  const voiceLanguage = [chosenVoiceLanguage, language].find(isVoiceLanguage) || 'auto';
   const mediaRecorder = useRef(null);
   const mediaStream = useRef(null);
   const chunks = useRef([]);
@@ -42,19 +52,19 @@ export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
   useEffect(() => {
     const checkSupport = () => {
       if (typeof window === 'undefined' || !navigator.mediaDevices) {
-        setError('MediaDevices API inte tillgängligt');
+        setError({ key: 'voice.errors.mediaDevices' });
         setIsSupported(false);
         return false;
       }
       
       if (!navigator.mediaDevices.getUserMedia) {
-        setError('getUserMedia inte tillgängligt');
+        setError({ key: 'voice.errors.mediaDevices' });
         setIsSupported(false);
         return false;
       }
       
       if (typeof MediaRecorder === 'undefined') {
-        setError('MediaRecorder inte tillgängligt i denna webbläsare');
+        setError({ key: 'voice.errors.recorder' });
         setIsSupported(false);
         return false;
       }
@@ -66,7 +76,7 @@ export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
         location.hostname === '::1';
       
       if (!isSecure) {
-        setError('Mikrofon kräver HTTPS eller localhost');
+        setError({ key: 'voice.errors.insecure' });
         setIsSupported(false);
         return false;
       }
@@ -91,11 +101,10 @@ export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
     return () => window.clearInterval(intervalId);
   }, [isProcessing, processingStartedAt]);
 
-  const updateVoiceLanguage = (language) => {
-    const normalizedLanguage = normalizeVoiceLanguage(language);
-    setVoiceLanguage(normalizedLanguage);
+  const updateVoiceLanguage = (value) => {
+    setChosenVoiceLanguage(value);
     try {
-      window.localStorage?.setItem('voice-assistant-language', normalizedLanguage);
+      window.localStorage?.setItem('voice-assistant-language', value);
     } catch {
       // localStorage can be unavailable in private contexts.
     }
@@ -183,10 +192,10 @@ export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
         } catch (uploadError) {
           console.error('Error uploading recording:', uploadError);
           const isTimeout = uploadError.code === 'ECONNABORTED';
-          setError(
-            uploadError.response?.data?.message ||
-            (isTimeout ? 'Röstanalysen tog för lång tid. Försök med en kortare inspelning.' : 'Kunde inte analysera inspelningen')
-          );
+          setError({
+            key: isTimeout ? 'voice.errors.timeout' : 'voice.errors.analyze',
+            detail: uploadError.response?.data?.message,
+          });
         } finally {
           setIsProcessing(false);
           setProcessingStartedAt(null);
@@ -196,7 +205,7 @@ export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
 
       mediaRecorder.current.onerror = (e) => {
         console.error('MediaRecorder error:', e);
-        setError('Inspelningsfel');
+        setError({ key: 'voice.errors.recording' });
         setIsRecording(false);
       };
 
@@ -207,19 +216,7 @@ export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
     } catch (err) {
       console.error('Error accessing microphone:', err);
       
-      let errorMessage = 'Kunde inte få tillgång till mikrofon';
-      
-      if (err.name === 'NotAllowedError') {
-        errorMessage = 'Mikrofon nekad. Tillåt i webbläsaren och försök igen.';
-      } else if (err.name === 'NotFoundError') {
-        errorMessage = 'Ingen mikrofon hittades';
-      } else if (err.name === 'NotSupportedError') {
-        errorMessage = 'Mikrofon stödjs inte';
-      } else if (err.name === 'SecurityError') {
-        errorMessage = 'Säkerhetsfel - använd HTTPS eller localhost';
-      }
-      
-      setError(errorMessage);
+      setError({ key: MICROPHONE_ERRORS[err.name] || 'voice.errors.microphone' });
     }
   };
 
@@ -245,11 +242,13 @@ export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
         >
           <AlertCircle className="w-6 h-6 text-white" />
         </button>
-        <p className="text-sm text-rose-600 text-center max-w-xs">
-          {error}
-        </p>
+        {error && (
+          <p className="text-sm text-rose-600 text-center max-w-xs">
+            {errorText(error.key, error.detail)}
+          </p>
+        )}
         <p className="text-xs text-zinc-500 text-center max-w-xs">
-          Nuvarande URL: {location.protocol}//{location.host}
+          {t('voice.currentUrl', { url: `${location.protocol}//${location.host}` })}
         </p>
       </div>
     );
@@ -258,12 +257,16 @@ export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
   return (
     <div className="flex flex-col items-center gap-2">
       <div className="flex items-center gap-2">
-        <div className="flex h-11 items-center rounded-lg border border-zinc-200 bg-white p-1 shadow-sm">
+        <div
+          role="group"
+          aria-label={t('voice.languages.label')}
+          className="flex h-11 items-center rounded-lg border border-zinc-200 bg-white p-1 shadow-sm"
+        >
           {VOICE_LANGUAGE_OPTIONS.map(option => (
             <button
               key={option.value}
               type="button"
-              title={option.title}
+              title={t(`voice.languages.${option.value}`)}
               aria-pressed={voiceLanguage === option.value}
               onClick={() => updateVoiceLanguage(option.value)}
               disabled={isRecording || isProcessing}
@@ -282,7 +285,7 @@ export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
           type="button"
           onClick={isRecording ? stopRecording : startRecording}
           disabled={isProcessing}
-          aria-label={isRecording ? 'Stoppa inspelning' : 'Spela in röstkommando'}
+          aria-label={t(isRecording ? 'voice.stop' : 'voice.record')}
           className={`flex h-11 w-11 items-center justify-center rounded-lg shadow-sm transition-colors ${
             isProcessing ? 'bg-zinc-300 cursor-not-allowed' :
             isRecording ? 'bg-rose-600 hover:bg-rose-700' : 'bg-teal-600 hover:bg-teal-700'
@@ -300,7 +303,7 @@ export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
       
       {error && (
         <p className="text-sm text-rose-600 text-center max-w-xs">
-          {error}
+          {errorText(error.key, error.detail)}
         </p>
       )}
 
@@ -308,9 +311,8 @@ export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
         <div className="w-full max-w-xs rounded-lg border border-zinc-200 bg-white px-3 py-2 text-zinc-700 shadow-sm" aria-live="polite">
           <div className="flex items-center justify-center gap-2 text-sm">
             <Timer className="h-4 w-4 text-teal-700" />
-            <span>
-              Väntar på svar:{' '}
-              <span className="font-medium tabular-nums">{formatDuration(processingRemainingMs)}</span> kvar
+            <span className="tabular-nums">
+              {t('voice.waiting', { time: formatDuration(processingRemainingMs) })}
             </span>
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200">
@@ -324,7 +326,7 @@ export function VoiceRecorder({ onRecordingComplete, onPreviewReceived }) {
       
       {isRecording && (
         <p className="text-sm text-teal-700 text-center">
-          🔴 Spelar in...
+          🔴 {t('voice.recording')}
         </p>
       )}
     </div>

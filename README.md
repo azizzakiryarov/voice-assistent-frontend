@@ -17,13 +17,30 @@ begränsningar beskrivs i [backendens README](https://github.com/azizzakiryarov/
 npm ci
 npm run dev     # http://localhost:5173, API och OAuth proxas till localhost:8081
 npm run lint
+npm test        # kontrollerar språkfilerna
 npm run build
 ```
+
+## Språk
+
+Appen finns på svenska, engelska, ryska och arabiska. Den följer webbläsarens språk tills användaren
+väljer ett annat i språkmenyn, och visar engelska om webbläsarens språk saknas. Alla texter ligger i
+[`src/i18n/locales`](src/i18n/locales), en fil per språk, och visas med `t('tasks.heading')`. ESLint
+stoppar text som skrivs direkt i en komponent.
+
+Så lägger du till ett språk:
+
+1. Kopiera `en.json` till en fil med språkets kod, till exempel `de.json`.
+2. Ange namn, `locale` och läsriktning (`ltr` eller `rtl`) under `language`, och översätt texterna.
+3. Kör `npm test`. Det visar om en text, ett värde eller en pluralform saknas.
+
+Språket dyker då upp i menyn av sig självt. Meddelanden som kommer från backend, till exempel detaljer i
+felmeddelanden och varningar, översätts inte ännu.
 
 ## End-to-end-tester
 
 Playwright kör appen som en användare: loggar in, skapar, klarmarkerar och raderar uppgifter, synkar,
-spelar in ett röstkommando, analyserar ett mejl och skannar ett formulär. Frontend och backend är de
+spelar in ett röstkommando, analyserar ett mejl, skannar ett formulär och visar appen på varje språk. Frontend och backend är de
 riktiga, men Google (inloggning, Tasks, Calendar), Ollama och Whisper är utbytta mot falska tjänster i
 [`e2e/compose.yml`](e2e/compose.yml): mock-oauth2-server och WireMock. Testerna kontrollerar också att
 inget skickas till Google förrän användaren har godkänt.
@@ -48,6 +65,7 @@ inspelning, eftersom en webbläsare utan skärm inte kan spela in ljud på ett p
 src/
 ├── App.jsx          # Inloggning, uppgiftslista, röstinspelning och godkännande
 ├── api.js           # Alla anrop till backend (axios, CSRF-token via cookie)
+├── i18n/            # Språkfiler och språkval
 └── components/      # Röstinspelning, textanalys, formulärskanning och uppgiftslista
 ```
 
