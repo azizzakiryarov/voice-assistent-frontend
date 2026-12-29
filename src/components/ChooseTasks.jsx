@@ -96,7 +96,7 @@ export function ChooseTasks({ today, tasks, onSave, onClose }) {
       {/* Above the menu on a phone, so that a long list never hides how to save. */}
       <div className="sticky bottom-24 mt-6 rounded-3xl bg-white/95 py-3 md:bottom-0">
         <p role="status" className="text-sm text-zinc-600 [&:not(:empty)]:pb-3">
-          {isFull ? t('choose.full') : isMoving && t('choose.moves')}
+          {[isFull && t('choose.full'), isMoving && t('choose.moves')].filter(Boolean).join(' ')}
         </p>
         <div className="flex flex-wrap gap-3">
           <button
@@ -110,7 +110,8 @@ export function ChooseTasks({ today, tasks, onSave, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="min-h-12 rounded-full bg-zinc-100 px-6 text-lg font-medium transition-colors hover:bg-zinc-200"
+            disabled={isSaving}
+            className="min-h-12 rounded-full bg-zinc-100 px-6 text-lg font-medium transition-colors hover:bg-zinc-200 disabled:opacity-60"
           >
             {t('common.cancel')}
           </button>

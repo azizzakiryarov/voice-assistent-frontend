@@ -10,6 +10,7 @@ import { TasksPage } from './pages/TasksPage';
 import { TodayPage } from './pages/TodayPage';
 import { WORK } from './areas';
 import { createChangeQueue } from './changeQueue';
+import { withChosen } from './tasks';
 import { usePage } from './usePage';
 import { useToday } from './useToday';
 import {
@@ -191,13 +192,13 @@ function App() {
   const handleChoose = async (todoIds) => {
     try {
       // Any task can lose or get a place, so changes to all of them wait for this one.
-      await changes.save(tasks.map(task => task.id), () => choosePriorities(today, todoIds));
-      await loadTasks();
+      const chosen = await changes.save(tasks.map(task => task.id), () => choosePriorities(today, todoIds));
+      setTasks(prev => prev && withChosen(prev, chosen, today));
       addNotification(t('choose.saved'), 'success');
       return true;
     } catch (error) {
       console.error('Failed to choose the most important tasks:', error);
-      loadTasks();
+      loadTasks(); // The answer can be lost although the choice was saved.
       addNotification(errorText('choose.error', error.response?.data?.message), 'error');
       return false;
     }

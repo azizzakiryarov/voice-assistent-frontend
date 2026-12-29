@@ -25,3 +25,8 @@ export function groupTasks(tasks, today) {
 export const chosenTasks = (tasks, day) => tasks
   .filter(task => task.dueDate === day && task.priority)
   .sort(byPriority);
+
+// The list after a new choice for the day. Tasks that are no longer chosen stay on the day without a priority.
+export const withChosen = (tasks, chosen, day) => tasks.map(task => (
+  chosen.find(({ id }) => id === task.id) ?? (task.dueDate === day ? { ...task, priority: null } : task)
+));

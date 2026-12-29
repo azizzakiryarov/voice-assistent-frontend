@@ -44,15 +44,23 @@ test('den viktigaste uppgiften visas stort, och nästa tar dess plats när den �
   await expect(page.getByText('1 av 3 klara')).toBeVisible();
   expect(await titles(page, 'Klara')).toEqual(['Skriv klart offerten']);
 
-  await nextTask(page).getByRole('button', { name: 'Klar' }).click();
+  // Neither does a key that is held down.
+  await page.waitForTimeout(600); // longer than a double click
+  await nextTask(page).getByRole('button', { name: 'Klar' }).focus();
+  await page.keyboard.down('Enter');
+  await page.waitForTimeout(600);
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
   await expect(nextTask(page).getByRole('heading')).toHaveText('Vattna blommorna');
+  await expect(page.getByText('2 av 3 klara')).toBeVisible();
   await nextTask(page).getByRole('button', { name: 'Klar' }).click();
   await expect(page.getByRole('heading', { name: 'Allt är klart i dag' })).toBeVisible();
   await expect(page.getByText('3 av 3 klara')).toBeVisible();
 });
 
 test('högst fem går att välja, och ordningen följer med när en tas bort', async ({ page }) => {
-  for (let number = 1; number <= 6; number++) await addTask(page, `Uppgift ${number}`);
+  for (let number = 1; number <= 5; number++) await addTask(page, `Uppgift ${number}`);
+  await addTomorrow(page, 'Uppgift 6');
   await page.getByRole('button', { name: 'Välj dagens viktigaste' }).click();
   for (let number = 1; number <= 5; number++) await choice(page, `Uppgift ${number}`).click();
   await expect(page.getByText('Du har valt fem. Ta bort en om du vill välja en annan.')).toBeVisible();
@@ -63,7 +71,8 @@ test('högst fem går att välja, och ordningen följer med när en tas bort', a
   await choice(page, 'Uppgift 1').click();
   await choice(page, 'Uppgift 6').click();
   await expect(choice(page, 'Uppgift 2')).toHaveText('1Uppgift 2');
-  await expect(choice(page, 'Uppgift 6')).toHaveText('5Uppgift 6');
+  await expect(choice(page, 'Uppgift 6')).toHaveText(/^5Uppgift 6/);
+  await expect(page.getByText(/Du har valt fem.*Uppgifter från andra dagar flyttas till i dag/)).toBeVisible();
   await page.getByRole('button', { name: 'Spara' }).click();
 
   await expect(nextTask(page).getByRole('heading')).toHaveText('Uppgift 2');
@@ -101,10 +110,21 @@ test('ett val som inte går att spara finns kvar så att man kan försöka igen,
   await page.getByRole('button', { name: 'Avbryt' }).click();
   await expect(nextTask(page)).toContainText('Nästa uppgift');
   await page.unroute(priorities);
+
+  // The choice is on its way, so it is too late to cancel. The page shows it without reading the list again.
+  let save;
+  const saving = new Promise(resolve => { save = resolve; });
+  await page.route(priorities, async route => {
+    await saving;
+    await route.continue();
+  });
+  await page.route('**/api/voice-assistent/todos', route => route.fulfill({ status: 500 }));
   await page.getByRole('button', { name: 'Välj dagens viktigaste' }).click();
   await expect(choice(page, 'Betala räkningen')).toHaveAttribute('aria-pressed', 'false');
   await choice(page, 'Betala räkningen').click();
   await page.getByRole('button', { name: 'Spara' }).click();
+  await expect(page.getByRole('button', { name: 'Avbryt' })).toBeDisabled();
+  save();
   await expect(nextTask(page)).toContainText('Viktigast i dag');
 });
 

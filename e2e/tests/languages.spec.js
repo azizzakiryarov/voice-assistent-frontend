@@ -56,7 +56,7 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
       await page.getByRole('main').getByRole('button', { name: 'Coffee 7' }).click();
       await expectOwnLanguageThatFits(page, code);
       await page.getByRole('button', { name: texts.common.save, exact: true }).click();
-      await expect(page.getByText(texts.today.mostImportant)).toBeVisible();
+      await expect(page.getByText(texts.today.mostImportant, { exact: true })).toBeVisible();
       await openPage(page, 'tasks', texts);
       await page.getByRole('listitem').filter({ hasText: 'Coffee 7' }).getByRole('button', { expanded: false }).click();
       await expect(page.getByText(texts.tasks.notDone, { exact: true })).toBeVisible();
