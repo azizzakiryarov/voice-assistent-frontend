@@ -1,0 +1,269 @@
+{
+  "language": {
+    "name": "Svenska",
+    "locale": "sv-SE",
+    "direction": "ltr"
+  },
+  "app": {
+    "title": "Röstassistent",
+    "tagline": "Todos, röstkommandon och Google-synk för ditt konto.",
+    "language": "Språk",
+    "loadingProfile": "Laddar profil..."
+  },
+  "auth": {
+    "intro": "Logga in med Google för att hantera dina todos, möten och synkronisering.",
+    "login": "Logga in med Google",
+    "logout": "Logga ut"
+  },
+  "common": {
+    "add": "Lägg till",
+    "approve": "Godkänn",
+    "cancel": "Avbryt",
+    "close": "Stäng",
+    "saving": "Sparar...",
+    "creating": "Skapar...",
+    "description": "Beskrivning",
+    "withDetail": "{{message}} ({{detail}})",
+    "summary": "Sammanfattning",
+    "created": "Skapade {{events}} kalenderhändelser och {{todos}} todos"
+  },
+  "tasks": {
+    "heading": "Att göra",
+    "count_one": "{{count}} post",
+    "count_other": "{{count}} poster",
+    "newPlaceholder": "Lägg till en ny att göra-post...",
+    "addDueDate": "Lägg till slutdatum",
+    "dueDate": "Slutdatum",
+    "dueDateValue": "Slutdatum: {{date}}",
+    "dueDateInfo": "Slutdatum {{date}}",
+    "dueDateSet": "Datum satt till {{date}}",
+    "overdue": "Försenad",
+    "loading": "Laddar todos...",
+    "empty": "Inga att göra-poster ännu",
+    "untitled": "Namnlös uppgift",
+    "completedHeading": "Slutförda ({{number}})",
+    "markDone": "Markera som slutförd",
+    "markNotDone": "Markera som ej slutförd",
+    "remove": "Ta bort task",
+    "synced": "Synkad med Google Tasks",
+    "local": "Lokal uppgift",
+    "idInfo": "ID {{id}}",
+    "id": "ID",
+    "status": "Status",
+    "done": "Slutförd",
+    "notDone": "Ej slutförd",
+    "source": "Källa",
+    "descriptionRequired": "Du måste ange en beskrivning",
+    "created": "Ny att göra-post har skapats",
+    "markedDone": "Markerad som slutförd",
+    "markedNotDone": "Markerad som ej slutförd",
+    "removed": "\"{{title}}\" har tagits bort",
+    "errors": {
+      "load": "Kunde inte ladda att göra-poster",
+      "create": "Kunde inte skapa att göra-post",
+      "update": "Kunde inte uppdatera status",
+      "remove": "Kunde inte ta bort post"
+    }
+  },
+  "sync": {
+    "heading": "Synkstatus",
+    "calendar": "Google Kalender",
+    "tasks": "Google Tasks",
+    "start": "Synka Google Tasks",
+    "running": "Synkar...",
+    "done": "Google Tasks synkade: {{imported}} nya, {{updated}} uppdaterade",
+    "error": "Kunde inte synka Google Tasks",
+    "state": {
+      "CONNECTED": "Ansluten",
+      "DISCONNECTED": "Inte ansluten",
+      "CHECKING": "Kontrolleras"
+    }
+  },
+  "overview": {
+    "heading": "Översikt",
+    "total": "Totalt",
+    "done": "Klara",
+    "fromGoogle": "Från Google Tasks"
+  },
+  "voice": {
+    "record": "Spela in röstkommando",
+    "stop": "Stoppa inspelning",
+    "recording": "Spelar in...",
+    "recorded": "Röstinspelning slutförd",
+    "recordingLabel": "Röstinspelning",
+    "waiting": "Väntar på svar: {{time}} kvar",
+    "transcription": "Transkribering",
+    "ready": "Röstkommando redo för granskning",
+    "review": "Granska röstkommando",
+    "unknown": "Kommandot kunde inte tolkas.",
+    "titlePlaceholder": "Titel",
+    "participant": "Deltagare",
+    "participantEmail": "E-post, valfritt",
+    "start": "Start",
+    "end": "Slut",
+    "todoSaved": "Att göra-post har sparats",
+    "meetingSaved": "Möte har skapats i Google Kalender",
+    "meetingNotSynced": "Möte sparat, men Google-synk misslyckades",
+    "handled": "Röstkommandot har behandlats",
+    "cancelled": "Röstkommando avbrutet",
+    "currentUrl": "Nuvarande URL: {{url}}",
+    "type": {
+      "TODO": "Uppgift",
+      "MEETING": "Möte",
+      "UNKNOWN": "Okänt"
+    },
+    "languages": {
+      "label": "Språk du talar",
+      "sv": "Svenska",
+      "ru": "Ryska",
+      "en": "Engelska",
+      "auto": "Automatisk"
+    },
+    "errors": {
+      "approve": "Kunde inte godkänna röstkommandot",
+      "mediaDevices": "Webbläsaren kan inte använda mikrofonen",
+      "recorder": "Webbläsaren kan inte spela in ljud",
+      "insecure": "Mikrofon kräver HTTPS eller localhost",
+      "timeout": "Röstanalysen tog för lång tid. Försök med en kortare inspelning.",
+      "analyze": "Kunde inte analysera inspelningen",
+      "recording": "Inspelningsfel",
+      "microphone": "Kunde inte få tillgång till mikrofon",
+      "denied": "Mikrofon nekad. Tillåt i webbläsaren och försök igen.",
+      "missing": "Ingen mikrofon hittades",
+      "unsupported": "Mikrofon stödjs inte"
+    }
+  },
+  "email": {
+    "heading": "Verifiera e-postadress",
+    "intro": "Vi hittade följande e-postadress i din inspelning. Kontrollera att den är korrekt eller redigera vid behov:",
+    "placeholder": "exempel@domän.se",
+    "confirm": "Bekräfta",
+    "error": "Det uppstod ett fel vid bekräftelse av mejladressen.",
+    "verified": "E-postadress verifierad: {{email}}",
+    "cancelled": "E-postverifiering avbruten",
+    "verifiedLabel": "Verifierad e-post: {{email}}"
+  },
+  "analysis": {
+    "heading": "Analysera text",
+    "titlePlaceholder": "Rubrik eller källa, t.ex. Mejl från skolan",
+    "sourceType": "Typ av text",
+    "textPlaceholder": "Klistra in mejlet eller texten här...",
+    "characters": "{{used}}/{{max}} tecken",
+    "running": "Analyserar...",
+    "status": {
+      "STARTING": "Startar analys...",
+      "PENDING": "Väntar på ledig analyskö...",
+      "RUNNING": "Analyserar med lokal LLM...",
+      "SUCCEEDED": "Analysen är klar",
+      "FAILED": "Analysen misslyckades"
+    },
+    "textRequired": "Klistra in eller skriv en text först",
+    "ready": "Texten är analyserad och redo för granskning",
+    "warnings": "Varningar",
+    "events": "Föreslagna kalenderhändelser",
+    "todos": "Föreslagna todos",
+    "information": "Informationspunkter",
+    "include": "Ta med: {{title}}",
+    "title": "Titel",
+    "start": "Start",
+    "end": "Slut",
+    "allDay": "Heldag",
+    "category": "Kategori",
+    "urgency": "Brådska",
+    "location": "Plats",
+    "source": "Källa: {{text}}",
+    "deadlineType": "Deadline-typ",
+    "deadline": "Deadline",
+    "approveSelected": "Godkänn valda ({{number}})",
+    "selectOne": "Välj minst ett objekt att skapa",
+    "errors": {
+      "timeout": "Textanalysen tog för lång tid. Försök igen när modellen är ledig.",
+      "analyze": "Kunde inte analysera texten",
+      "create": "Kunde inte skapa valda objekt"
+    }
+  },
+  "category": {
+    "SCHOOL": "Skola",
+    "WORK": "Jobb",
+    "FAMILY": "Familj",
+    "HEALTH": "Hälsa",
+    "FINANCE": "Ekonomi",
+    "TRAVEL": "Resor",
+    "AUTHORITY": "Myndighet",
+    "MEETING": "Möte",
+    "OTHER": "Övrigt"
+  },
+  "urgency": {
+    "CRITICAL": "Akut",
+    "HIGH": "Hög",
+    "MEDIUM": "Medel",
+    "LOW": "Låg"
+  },
+  "deadlineType": {
+    "EXACT_DATE": "Exakt datum",
+    "EXACT_DATE_TIME": "Exakt datum och tid",
+    "AS_SOON_AS_POSSIBLE": "Så snart som möjligt",
+    "EARLIEST_CONVENIENCE": "När det passar",
+    "RECURRING": "Återkommande",
+    "NONE": "Ingen deadline",
+    "UNKNOWN": "Okänd"
+  },
+  "sourceType": {
+    "EMAIL": "Mejl",
+    "LETTER": "Brev",
+    "MESSAGE": "Meddelande",
+    "WEB": "Webbsida",
+    "NOTE": "Anteckning",
+    "OTHER": "Övrigt"
+  },
+  "warning": {
+    "YEAR_INFERRED": "Årtalet är gissat",
+    "MISSING_EXACT_DEADLINE": "Exakt sista datum saknas",
+    "IGNORED_EXACT_DEADLINE": "Exakt datum används inte",
+    "DATE_IN_PAST": "Datumet har passerat",
+    "INVALID_EVENT_DATE": "Datumet kunde inte kontrolleras",
+    "DEADLINE_IN_PAST": "Deadlinen har passerat",
+    "INVALID_TODO_DEADLINE": "Deadlinen kunde inte kontrolleras",
+    "UNCLEAR_HANDWRITING": "Otydlig handstil",
+    "MISSING_DATE": "Inget datum hittades",
+    "NO_ACTIONABLE_ITEMS": "Inga säkra förslag"
+  },
+  "scan": {
+    "heading": "Skanna formulär",
+    "intro": "Ta en bild av ett pappersformulär. Förslag är alltid utkast tills du godkänner dem.",
+    "choose": "Ta foto eller välj bild",
+    "running": "Läser formuläret...",
+    "analyze": "Analysera bild",
+    "formats": "JPEG, PNG eller WebP, högst 10 MB.",
+    "preview": "Förhandsvisning av valt formulär",
+    "type": "Typ",
+    "child": "Barn",
+    "childUnknown": "Inte identifierat",
+    "confidence": "Bedömd säkerhet",
+    "checkFirst": "Kontrollera innan godkännande",
+    "showText": "Visa OCR-text",
+    "events": "Kalenderhändelser",
+    "todos": "Todos",
+    "removeEvent": "Ta bort kalenderhändelse",
+    "removeTodo": "Ta bort todo",
+    "approve": "Godkänn {{number}} förslag",
+    "cancel": "Avbryt – skapa inget",
+    "ready": "Formuläret är analyserat och redo för granskning",
+    "cancelled": "Formulärgranskningen avbröts. Inget skapades.",
+    "wrongType": "Välj en JPEG-, PNG- eller WebP-bild",
+    "tooLarge": "Bilden får vara högst 10 MB",
+    "photoRequired": "Ta eller välj en bild av formuläret först",
+    "keepOne": "Behåll minst ett förslag att skapa, eller avbryt granskningen",
+    "errors": {
+      "read": "Kunde inte läsa formuläret. Försök med en skarpare bild.",
+      "approve": "Kunde inte godkänna formuläret"
+    }
+  },
+  "formType": {
+    "daycare_schedule": "Förskoleschema",
+    "school_activity": "Skolaktivitet",
+    "appointment": "Bokad tid",
+    "deadline": "Sista datum",
+    "other": "Övrigt"
+  }
+}

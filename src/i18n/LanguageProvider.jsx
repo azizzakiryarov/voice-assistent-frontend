@@ -1,0 +1,58 @@
+import { useLayoutEffect, useMemo, useState } from 'react';
+import { LanguageContext } from './LanguageContext';
+import { FALLBACK_LANGUAGE, LANGUAGES } from './languages';
+import { findText, pickLanguage, translate } from './translate';
+
+const STORAGE_KEY = 'voice-assistant-ui-language';
+
+const readSavedLanguage = () => {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null; // localStorage can be unavailable in private contexts.
+  }
+};
+
+export function LanguageProvider({ children }) {
+  const [language, setLanguageState] = useState(() => (
+    pickLanguage(readSavedLanguage(), navigator.languages || [], Object.keys(LANGUAGES), FALLBACK_LANGUAGE)
+  ));
+
+  const value = useMemo(() => {
+    const texts = LANGUAGES[language];
+    const { locale } = texts.language;
+    const t = (key, params) => translate(texts, key, params);
+
+    return {
+      language,
+      setLanguage: (code) => {
+        setLanguageState(code);
+        try {
+          window.localStorage.setItem(STORAGE_KEY, code);
+        } catch {
+          // The choice then lasts until the page is closed.
+        }
+      },
+      t,
+      // Codes from the server, such as SCHOOL. A code without a text is shown as it is.
+      codeText: (group, code) => findText(texts, `${group}.${code}`) ?? code,
+      // The server's own messages are not translated, so they follow a text in the chosen language.
+      errorText: (key, detail) => (
+        detail ? t('common.withDetail', { message: t(key), detail }) : t(key)
+      ),
+      // The month as a word: 04/03/2027 is April to some readers and March to others.
+      formatDate: (value) => (
+        value ? new Date(value).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : ''
+      ),
+      formatPercent: (value) => new Intl.NumberFormat(locale, { style: 'percent' }).format(value),
+    };
+  }, [language]);
+
+  useLayoutEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dir = LANGUAGES[language].language.direction;
+    document.title = value.t('app.title');
+  }, [language, value]);
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
+}

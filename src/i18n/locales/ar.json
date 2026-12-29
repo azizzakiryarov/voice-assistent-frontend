@@ -1,0 +1,273 @@
+{
+  "language": {
+    "name": "العربية",
+    "locale": "ar-u-nu-latn",
+    "direction": "rtl"
+  },
+  "app": {
+    "title": "المساعد الصوتي",
+    "tagline": "المهام والأوامر الصوتية والمزامنة مع Google في حسابك.",
+    "language": "اللغة",
+    "loadingProfile": "جارٍ تحميل الملف الشخصي..."
+  },
+  "auth": {
+    "intro": "يمكن إدارة المهام والاجتماعات والمزامنة بعد تسجيل الدخول باستخدام Google.",
+    "login": "تسجيل الدخول باستخدام Google",
+    "logout": "تسجيل الخروج"
+  },
+  "common": {
+    "add": "إضافة",
+    "approve": "موافقة",
+    "cancel": "إلغاء",
+    "close": "إغلاق",
+    "saving": "جارٍ الحفظ...",
+    "creating": "جارٍ الإنشاء...",
+    "description": "الوصف",
+    "withDetail": "{{message}} ({{detail}})",
+    "summary": "الملخص",
+    "created": "تم الإنشاء. أحداث التقويم: {{events}}، المهام: {{todos}}"
+  },
+  "tasks": {
+    "heading": "المهام",
+    "count_zero": "لا توجد عناصر",
+    "count_one": "عنصر واحد",
+    "count_two": "عنصران",
+    "count_few": "{{count}} عناصر",
+    "count_many": "{{count}} عنصرًا",
+    "count_other": "{{count}} عنصر",
+    "newPlaceholder": "إضافة مهمة جديدة...",
+    "addDueDate": "إضافة تاريخ الاستحقاق",
+    "dueDate": "تاريخ الاستحقاق",
+    "dueDateValue": "تاريخ الاستحقاق: {{date}}",
+    "dueDateInfo": "تاريخ الاستحقاق {{date}}",
+    "dueDateSet": "تم تحديد التاريخ: {{date}}",
+    "overdue": "متأخرة",
+    "loading": "جارٍ تحميل المهام...",
+    "empty": "لا توجد مهام بعد",
+    "untitled": "مهمة بلا عنوان",
+    "completedHeading": "المكتملة ({{number}})",
+    "markDone": "وضع علامة مكتملة",
+    "markNotDone": "إزالة علامة مكتملة",
+    "remove": "حذف المهمة",
+    "synced": "متزامنة مع Google Tasks",
+    "local": "مهمة محلية",
+    "idInfo": "المعرّف {{id}}",
+    "id": "المعرّف",
+    "status": "الحالة",
+    "done": "مكتملة",
+    "notDone": "غير مكتملة",
+    "source": "المصدر",
+    "descriptionRequired": "الوصف مطلوب",
+    "created": "تم إنشاء مهمة جديدة",
+    "markedDone": "تم وضع علامة مكتملة",
+    "markedNotDone": "تمت إزالة علامة مكتملة",
+    "removed": "تم حذف «{{title}}»",
+    "errors": {
+      "load": "تعذّر تحميل المهام",
+      "create": "تعذّر إنشاء المهمة",
+      "update": "تعذّر تحديث الحالة",
+      "remove": "تعذّر حذف المهمة"
+    }
+  },
+  "sync": {
+    "heading": "حالة المزامنة",
+    "calendar": "تقويم Google",
+    "tasks": "Google Tasks",
+    "start": "مزامنة Google Tasks",
+    "running": "جارٍ المزامنة...",
+    "done": "تمت مزامنة Google Tasks. الجديدة: {{imported}}، المحدّثة: {{updated}}",
+    "error": "تعذّرت مزامنة Google Tasks",
+    "state": {
+      "CONNECTED": "متصل",
+      "DISCONNECTED": "غير متصل",
+      "CHECKING": "جارٍ التحقق"
+    }
+  },
+  "overview": {
+    "heading": "نظرة عامة",
+    "total": "الإجمالي",
+    "done": "المكتملة",
+    "fromGoogle": "من Google Tasks"
+  },
+  "voice": {
+    "record": "تسجيل أمر صوتي",
+    "stop": "إيقاف التسجيل",
+    "recording": "جارٍ التسجيل...",
+    "recorded": "اكتمل التسجيل",
+    "recordingLabel": "التسجيل الصوتي",
+    "waiting": "في انتظار الرد: الوقت المتبقي {{time}}",
+    "transcription": "النص المسجّل",
+    "ready": "الأمر الصوتي جاهز للمراجعة",
+    "review": "مراجعة الأمر الصوتي",
+    "unknown": "تعذّر فهم الأمر.",
+    "titlePlaceholder": "العنوان",
+    "participant": "المشارك",
+    "participantEmail": "البريد الإلكتروني (اختياري)",
+    "start": "البداية",
+    "end": "النهاية",
+    "todoSaved": "تم حفظ المهمة",
+    "meetingSaved": "تم إنشاء الاجتماع في تقويم Google",
+    "meetingNotSynced": "تم حفظ الاجتماع، لكن المزامنة مع Google فشلت",
+    "handled": "تمت معالجة الأمر الصوتي",
+    "cancelled": "تم إلغاء الأمر الصوتي",
+    "currentUrl": "عنوان URL الحالي: {{url}}",
+    "type": {
+      "TODO": "مهمة",
+      "MEETING": "اجتماع",
+      "UNKNOWN": "غير معروف"
+    },
+    "languages": {
+      "label": "لغة التحدث",
+      "sv": "السويدية",
+      "ru": "الروسية",
+      "en": "الإنجليزية",
+      "auto": "تلقائي"
+    },
+    "errors": {
+      "approve": "تعذّرت الموافقة على الأمر الصوتي",
+      "mediaDevices": "لا يستطيع المتصفح استخدام الميكروفون",
+      "recorder": "لا يستطيع المتصفح تسجيل الصوت",
+      "insecure": "يتطلب الميكروفون HTTPS أو localhost",
+      "timeout": "استغرق تحليل الصوت وقتًا طويلًا. يُفضّل تسجيل أقصر.",
+      "analyze": "تعذّر تحليل التسجيل",
+      "recording": "خطأ في التسجيل",
+      "microphone": "تعذّر الوصول إلى الميكروفون",
+      "denied": "تم رفض الميكروفون. يجب السماح به في المتصفح ثم إعادة المحاولة.",
+      "missing": "لم يتم العثور على ميكروفون",
+      "unsupported": "الميكروفون غير مدعوم"
+    }
+  },
+  "email": {
+    "heading": "التحقق من البريد الإلكتروني",
+    "intro": "عُثر على عنوان البريد الإلكتروني هذا في التسجيل. يُرجى التأكد من صحته أو تعديله عند الحاجة:",
+    "placeholder": "name@example.com",
+    "confirm": "تأكيد",
+    "error": "حدث خطأ أثناء تأكيد عنوان البريد الإلكتروني.",
+    "verified": "تم التحقق من البريد الإلكتروني: {{email}}",
+    "cancelled": "تم إلغاء التحقق من البريد الإلكتروني",
+    "verifiedLabel": "البريد الإلكتروني المؤكَّد: {{email}}"
+  },
+  "analysis": {
+    "heading": "تحليل النص",
+    "titlePlaceholder": "العنوان أو المصدر، مثل: رسالة من المدرسة",
+    "sourceType": "نوع النص",
+    "textPlaceholder": "لصق الرسالة أو النص هنا...",
+    "characters": "الأحرف: {{used}}/{{max}}",
+    "running": "جارٍ التحليل...",
+    "status": {
+      "STARTING": "جارٍ بدء التحليل...",
+      "PENDING": "في قائمة الانتظار...",
+      "RUNNING": "جارٍ التحليل بنموذج الذكاء الاصطناعي المحلي...",
+      "SUCCEEDED": "اكتمل التحليل",
+      "FAILED": "فشل التحليل"
+    },
+    "textRequired": "يجب لصق نص أو كتابته أولًا",
+    "ready": "تم تحليل النص وهو جاهز للمراجعة",
+    "warnings": "تحذيرات",
+    "events": "أحداث التقويم المقترحة",
+    "todos": "المهام المقترحة",
+    "information": "معلومات",
+    "include": "تضمين: {{title}}",
+    "title": "العنوان",
+    "start": "البداية",
+    "end": "النهاية",
+    "allDay": "طوال اليوم",
+    "category": "الفئة",
+    "urgency": "درجة الاستعجال",
+    "location": "المكان",
+    "source": "المصدر: {{text}}",
+    "deadlineType": "نوع الموعد النهائي",
+    "deadline": "الموعد النهائي",
+    "approveSelected": "الموافقة على المحدد ({{number}})",
+    "selectOne": "يجب اختيار عنصر واحد على الأقل",
+    "errors": {
+      "timeout": "استغرق تحليل النص وقتًا طويلًا. يمكن إعادة المحاولة لاحقًا.",
+      "analyze": "تعذّر تحليل النص",
+      "create": "تعذّر إنشاء العناصر المحددة"
+    }
+  },
+  "category": {
+    "SCHOOL": "المدرسة",
+    "WORK": "العمل",
+    "FAMILY": "العائلة",
+    "HEALTH": "الصحة",
+    "FINANCE": "المالية",
+    "TRAVEL": "السفر",
+    "AUTHORITY": "جهة رسمية",
+    "MEETING": "اجتماع",
+    "OTHER": "أخرى"
+  },
+  "urgency": {
+    "CRITICAL": "حرجة",
+    "HIGH": "عالية",
+    "MEDIUM": "متوسطة",
+    "LOW": "منخفضة"
+  },
+  "deadlineType": {
+    "EXACT_DATE": "تاريخ محدد",
+    "EXACT_DATE_TIME": "تاريخ ووقت محددان",
+    "AS_SOON_AS_POSSIBLE": "في أقرب وقت ممكن",
+    "EARLIEST_CONVENIENCE": "في الوقت المناسب",
+    "RECURRING": "متكرر",
+    "NONE": "بلا موعد نهائي",
+    "UNKNOWN": "غير معروف"
+  },
+  "sourceType": {
+    "EMAIL": "بريد إلكتروني",
+    "LETTER": "رسالة ورقية",
+    "MESSAGE": "رسالة نصية",
+    "WEB": "صفحة ويب",
+    "NOTE": "ملاحظة",
+    "OTHER": "أخرى"
+  },
+  "warning": {
+    "YEAR_INFERRED": "السنة مُقدَّرة",
+    "MISSING_EXACT_DEADLINE": "لا يوجد موعد نهائي محدد",
+    "IGNORED_EXACT_DEADLINE": "التاريخ المحدد غير مستخدم",
+    "DATE_IN_PAST": "انقضى هذا التاريخ",
+    "INVALID_EVENT_DATE": "تعذّر التحقق من التاريخ",
+    "DEADLINE_IN_PAST": "انقضى الموعد النهائي",
+    "INVALID_TODO_DEADLINE": "تعذّر التحقق من الموعد النهائي",
+    "UNCLEAR_HANDWRITING": "خط اليد غير واضح",
+    "MISSING_DATE": "لم يُعثر على تاريخ",
+    "NO_ACTIONABLE_ITEMS": "لا توجد اقتراحات مؤكدة"
+  },
+  "scan": {
+    "heading": "مسح نموذج ورقي",
+    "intro": "يمكن تصوير نموذج ورقي. تبقى الاقتراحات مسودات حتى تتم الموافقة عليها.",
+    "choose": "التقاط صورة أو اختيارها",
+    "running": "جارٍ قراءة النموذج...",
+    "analyze": "تحليل الصورة",
+    "formats": "JPEG أو PNG أو WebP، بحد أقصى 10 ميغابايت.",
+    "preview": "معاينة النموذج المختار",
+    "type": "النوع",
+    "child": "الطفل",
+    "childUnknown": "غير محدد",
+    "confidence": "درجة الثقة المقدّرة",
+    "checkFirst": "للمراجعة قبل الموافقة",
+    "showText": "عرض النص المقروء",
+    "events": "أحداث التقويم",
+    "todos": "المهام",
+    "removeEvent": "إزالة الحدث",
+    "removeTodo": "إزالة المهمة",
+    "approve": "الموافقة على الاقتراحات ({{number}})",
+    "cancel": "إلغاء – دون إنشاء أي شيء",
+    "ready": "تمت قراءة النموذج وهو جاهز للمراجعة",
+    "cancelled": "تم إلغاء مراجعة النموذج. لم يُنشأ أي شيء.",
+    "wrongType": "يجب اختيار صورة بصيغة JPEG أو PNG أو WebP",
+    "tooLarge": "يجب ألا يزيد حجم الصورة على 10 ميغابايت",
+    "photoRequired": "يجب التقاط صورة للنموذج أو اختيارها أولًا",
+    "keepOne": "يجب إبقاء اقتراح واحد على الأقل أو إلغاء المراجعة",
+    "errors": {
+      "read": "تعذّرت قراءة النموذج. يُفضّل استخدام صورة أوضح.",
+      "approve": "تعذّرت الموافقة على النموذج"
+    }
+  },
+  "formType": {
+    "daycare_schedule": "جدول الروضة",
+    "school_activity": "نشاط مدرسي",
+    "appointment": "موعد",
+    "deadline": "موعد نهائي",
+    "other": "أخرى"
+  }
+}

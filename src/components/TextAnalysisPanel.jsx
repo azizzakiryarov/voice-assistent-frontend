@@ -1,16 +1,14 @@
 import { useMemo, useState } from 'react';
 import { AlertTriangle, CalendarPlus, Check, ClipboardList, FileText, Loader2, X } from 'lucide-react';
 import { analyzeTextWithJob, approveTextAnalysis } from '../api';
+import { useLanguage } from '../i18n/LanguageContext';
+import { AnalysisWarning } from './AnalysisWarning';
 
 const categories = ['SCHOOL', 'WORK', 'FAMILY', 'HEALTH', 'FINANCE', 'TRAVEL', 'AUTHORITY', 'MEETING', 'OTHER'];
 const urgencies = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 const deadlineTypes = ['EXACT_DATE', 'EXACT_DATE_TIME', 'AS_SOON_AS_POSSIBLE', 'EARLIEST_CONVENIENCE', 'RECURRING', 'NONE', 'UNKNOWN'];
-const jobStatusText = {
-  PENDING: 'Väntar på ledig analyskö...',
-  RUNNING: 'Analyserar med lokal LLM...',
-  SUCCEEDED: 'Analysen är klar',
-  FAILED: 'Analysen misslyckades'
-};
+const sourceTypes = ['EMAIL', 'LETTER', 'MESSAGE', 'WEB', 'NOTE', 'OTHER'];
+const MAX_TEXT_LENGTH = 12000;
 
 const nowWithOffset = () => {
   const date = new Date();
@@ -59,6 +57,7 @@ function SectionHeader({ icon, title, count }) {
 }
 
 export function TextAnalysisPanel({ onApproved, addNotification }) {
+  const { t, codeText, errorText } = useLanguage();
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
   const [sourceType, setSourceType] = useState('EMAIL');
@@ -75,13 +74,13 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
   const handleAnalyze = async (event) => {
     event.preventDefault();
     if (!text.trim()) {
-      addNotification('Klistra in eller skriv en text först', 'warning');
+      addNotification(t('analysis.textRequired'), 'warning');
       return;
     }
 
     try {
       setIsAnalyzing(true);
-      setAnalysisStatus('Startar analys...');
+      setAnalysisStatus('STARTING');
       const result = await analyzeTextWithJob(
         {
           title: title.trim() || null,
@@ -90,7 +89,7 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
           receivedAt: nowWithOffset(),
           timeZone: 'Europe/Stockholm'
         },
-        (job) => setAnalysisStatus(jobStatusText[job.status] || 'Analyserar...')
+        (job) => setAnalysisStatus(job.status)
       );
       setAnalysis({
         ...result,
@@ -99,11 +98,11 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
         informationalItems: result.informationalItems || [],
         warnings: result.warnings || []
       });
-      addNotification('Texten är analyserad och redo för granskning', 'success');
+      addNotification(t('analysis.ready'), 'success');
     } catch (error) {
       const message = error.code === 'ECONNABORTED'
-        ? 'Textanalysen tog för lång tid. Försök igen när modellen är ledig.'
-        : error.response?.data?.message || error.message || 'Kunde inte analysera texten';
+        ? t('analysis.errors.timeout')
+        : errorText('analysis.errors.analyze', error.response?.data?.message || error.serverMessage);
       addNotification(message, 'error');
     } finally {
       setIsAnalyzing(false);
@@ -140,7 +139,7 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
 
   const approveSelected = async () => {
     if (!analysis || selectedCount === 0) {
-      addNotification('Välj minst ett objekt att skapa', 'warning');
+      addNotification(t('analysis.selectOne'), 'warning');
       return;
     }
 
@@ -152,7 +151,7 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
       };
       const result = await approveTextAnalysis(payload);
       addNotification(
-        `Skapade ${result.createdEvents?.length || 0} kalenderhändelser och ${result.createdTodos?.length || 0} todos`,
+        t('common.created', { events: result.createdEvents?.length || 0, todos: result.createdTodos?.length || 0 }),
         'success'
       );
       setAnalysis(null);
@@ -160,7 +159,7 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
       setTitle('');
       onApproved?.();
     } catch (error) {
-      addNotification(error.response?.data?.message || 'Kunde inte skapa valda objekt', 'error');
+      addNotification(errorText('analysis.errors.create', error.response?.data?.message), 'error');
     } finally {
       setIsApproving(false);
     }
@@ -171,7 +170,7 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
       <form onSubmit={handleAnalyze} className="space-y-3">
         <div className="flex items-center gap-2">
           <FileText className="h-5 w-5 text-teal-700" />
-          <h2 className="text-base font-semibold text-zinc-950">Analysera text</h2>
+          <h2 className="text-base font-semibold text-zinc-950">{t('analysis.heading')}</h2>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
@@ -180,16 +179,18 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             className="min-h-10 rounded-lg border border-zinc-300 px-3 text-sm outline-none transition focus:border-teal-600 focus:ring-4 focus:ring-teal-100"
-            placeholder="Rubrik eller källa, t.ex. Mejl från skolan"
+            dir="auto"
+            placeholder={t('analysis.titlePlaceholder')}
             maxLength={160}
           />
           <select
+            aria-label={t('analysis.sourceType')}
             value={sourceType}
             onChange={(event) => setSourceType(event.target.value)}
             className="min-h-10 rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none transition focus:border-teal-600 focus:ring-4 focus:ring-teal-100"
           >
-            {['EMAIL', 'LETTER', 'MESSAGE', 'WEB', 'NOTE', 'OTHER'].map(value => (
-              <option key={value} value={value}>{value}</option>
+            {sourceTypes.map(value => (
+              <option key={value} value={value}>{codeText('sourceType', value)}</option>
             ))}
           </select>
         </div>
@@ -198,13 +199,16 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
           value={text}
           onChange={(event) => setText(event.target.value)}
           className="min-h-40 w-full resize-y rounded-lg border border-zinc-300 px-3 py-2 text-sm leading-6 outline-none transition focus:border-teal-600 focus:ring-4 focus:ring-teal-100"
-          placeholder="Klistra in mejlet eller texten här..."
-          maxLength={12000}
+          dir="auto"
+          placeholder={t('analysis.textPlaceholder')}
+          maxLength={MAX_TEXT_LENGTH}
         />
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <span className="text-xs text-zinc-500">
-            {isAnalyzing && analysisStatus ? analysisStatus : `${text.length}/12000 tecken`}
+            {isAnalyzing && analysisStatus
+              ? codeText('analysis.status', analysisStatus)
+              : t('analysis.characters', { used: text.length, max: MAX_TEXT_LENGTH })}
           </span>
           <button
             type="submit"
@@ -212,7 +216,7 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
             className="flex min-h-10 items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 text-sm font-medium text-white transition-colors hover:bg-teal-800 disabled:bg-zinc-300"
           >
             {isAnalyzing ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-            {isAnalyzing ? 'Analyserar...' : 'Analysera text'}
+            {t(isAnalyzing ? 'analysis.running' : 'analysis.heading')}
           </button>
         </div>
       </form>
@@ -220,21 +224,21 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
       {analysis && (
         <div className="space-y-4 border-t border-zinc-200 pt-4">
           <div>
-            <h3 className="text-sm font-semibold text-zinc-950">Sammanfattning</h3>
-            <p className="mt-1 text-sm text-zinc-600">{analysis.summary}</p>
+            <h3 className="text-sm font-semibold text-zinc-950">{t('common.summary')}</h3>
+            <p dir="auto" className="mt-1 text-sm text-zinc-600">{analysis.summary}</p>
           </div>
 
           {analysis.warnings.length > 0 && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
               <SectionHeader
                 icon={<AlertTriangle className="h-4 w-4 text-amber-700" />}
-                title="Varningar"
+                title={t('analysis.warnings')}
                 count={analysis.warnings.length}
               />
               <ul className="mt-2 space-y-2">
                 {analysis.warnings.map((warning, index) => (
                   <li key={`${warning.code}-${index}`} className="text-sm text-amber-900">
-                    <span className="font-medium">{warning.code}</span>: {warning.message}
+                    <AnalysisWarning warning={warning} />
                   </li>
                 ))}
               </ul>
@@ -245,7 +249,7 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
             <div className="space-y-3">
               <SectionHeader
                 icon={<CalendarPlus className="h-4 w-4 text-teal-700" />}
-                title="Föreslagna kalenderhändelser"
+                title={t('analysis.events')}
                 count={analysis.events.length}
               />
               {analysis.events.map((item, index) => (
@@ -253,19 +257,22 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
                   <div className="mb-3 flex items-center gap-2">
                     <input
                       type="checkbox"
+                      aria-label={t('analysis.include', { title: item.title || '' })}
                       checked={item.selected}
                       onChange={(event) => updateItem('events', index, 'selected', event.target.checked)}
                       className="h-4 w-4"
                     />
                     <input
                       type="text"
+                      dir="auto"
+                      aria-label={t('analysis.title')}
                       value={item.title || ''}
                       onChange={(event) => updateItem('events', index, 'title', event.target.value)}
                       className="min-h-9 flex-1 rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-100"
                     />
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <Field label="Start">
+                    <Field label={t('analysis.start')}>
                       <input
                         type={item.allDay ? 'date' : 'datetime-local'}
                         value={dateTimeInputValue(item.startDateTime, item.allDay)}
@@ -273,7 +280,7 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
                         className="min-h-9 w-full rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-100"
                       />
                     </Field>
-                    <Field label="Slut">
+                    <Field label={t('analysis.end')}>
                       <input
                         type={item.allDay ? 'date' : 'datetime-local'}
                         value={dateTimeInputValue(item.endDateTime, item.allDay)}
@@ -288,24 +295,24 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
                         onChange={(event) => setAllDay(index, event.target.checked)}
                         className="h-4 w-4"
                       />
-                      Heldag
+                      {t('analysis.allDay')}
                     </label>
-                    <Field label="Kategori">
+                    <Field label={t('analysis.category')}>
                       <select
                         value={item.category || 'OTHER'}
                         onChange={(event) => updateItem('events', index, 'category', event.target.value)}
                         className="min-h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm"
                       >
-                        {categories.map(value => <option key={value} value={value}>{value}</option>)}
+                        {categories.map(value => <option key={value} value={value}>{codeText('category', value)}</option>)}
                       </select>
                     </Field>
-                    <Field label="Urgency">
+                    <Field label={t('analysis.urgency')}>
                       <select
                         value={item.urgency || 'LOW'}
                         onChange={(event) => updateItem('events', index, 'urgency', event.target.value)}
                         className="min-h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm"
                       >
-                        {urgencies.map(value => <option key={value} value={value}>{value}</option>)}
+                        {urgencies.map(value => <option key={value} value={value}>{codeText('urgency', value)}</option>)}
                       </select>
                     </Field>
                   </div>
@@ -313,16 +320,18 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
                     value={item.description || ''}
                     onChange={(event) => updateItem('events', index, 'description', event.target.value)}
                     className="mt-3 min-h-20 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-100"
-                    placeholder="Beskrivning"
+                    dir="auto"
+                    placeholder={t('common.description')}
                   />
                   <input
                     type="text"
                     value={item.location || ''}
                     onChange={(event) => updateItem('events', index, 'location', event.target.value)}
                     className="mt-3 min-h-9 w-full rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-100"
-                    placeholder="Plats"
+                    dir="auto"
+                    placeholder={t('analysis.location')}
                   />
-                  {item.sourceText && <p className="mt-2 text-xs text-zinc-500">Källa: {item.sourceText}</p>}
+                  {item.sourceText && <p className="mt-2 text-xs text-zinc-500">{t('analysis.source', { text: item.sourceText })}</p>}
                 </div>
               ))}
             </div>
@@ -332,7 +341,7 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
             <div className="space-y-3">
               <SectionHeader
                 icon={<ClipboardList className="h-4 w-4 text-teal-700" />}
-                title="Föreslagna todos"
+                title={t('analysis.todos')}
                 count={analysis.todos.length}
               />
               {analysis.todos.map((item, index) => (
@@ -340,28 +349,31 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
                   <div className="mb-3 flex items-center gap-2">
                     <input
                       type="checkbox"
+                      aria-label={t('analysis.include', { title: item.title || '' })}
                       checked={item.selected}
                       onChange={(event) => updateItem('todos', index, 'selected', event.target.checked)}
                       className="h-4 w-4"
                     />
                     <input
                       type="text"
+                      dir="auto"
+                      aria-label={t('analysis.title')}
                       value={item.title || ''}
                       onChange={(event) => updateItem('todos', index, 'title', event.target.value)}
                       className="min-h-9 flex-1 rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-100"
                     />
                   </div>
                   <div className="grid gap-3 sm:grid-cols-3">
-                    <Field label="Deadline-typ">
+                    <Field label={t('analysis.deadlineType')}>
                       <select
                         value={item.deadlineType || 'UNKNOWN'}
                         onChange={(event) => updateItem('todos', index, 'deadlineType', event.target.value)}
                         className="min-h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm"
                       >
-                        {deadlineTypes.map(value => <option key={value} value={value}>{value}</option>)}
+                        {deadlineTypes.map(value => <option key={value} value={value}>{codeText('deadlineType', value)}</option>)}
                       </select>
                     </Field>
-                    <Field label="Deadline">
+                    <Field label={t('analysis.deadline')}>
                       <input
                         type={item.deadlineType === 'EXACT_DATE_TIME' ? 'datetime-local' : 'date'}
                         value={dateTimeInputValue(item.deadline)}
@@ -370,24 +382,24 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
                         className="min-h-9 w-full rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-100 disabled:bg-zinc-100"
                       />
                     </Field>
-                    <Field label="Urgency">
+                    <Field label={t('analysis.urgency')}>
                       <select
                         value={item.urgency || 'LOW'}
                         onChange={(event) => updateItem('todos', index, 'urgency', event.target.value)}
                         className="min-h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm"
                       >
-                        {urgencies.map(value => <option key={value} value={value}>{value}</option>)}
+                        {urgencies.map(value => <option key={value} value={value}>{codeText('urgency', value)}</option>)}
                       </select>
                     </Field>
                   </div>
                   <div className="mt-3">
-                    <Field label="Kategori">
+                    <Field label={t('analysis.category')}>
                       <select
                         value={item.category || 'OTHER'}
                         onChange={(event) => updateItem('todos', index, 'category', event.target.value)}
                         className="min-h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm"
                       >
-                        {categories.map(value => <option key={value} value={value}>{value}</option>)}
+                        {categories.map(value => <option key={value} value={value}>{codeText('category', value)}</option>)}
                       </select>
                     </Field>
                   </div>
@@ -395,9 +407,10 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
                     value={item.description || ''}
                     onChange={(event) => updateItem('todos', index, 'description', event.target.value)}
                     className="mt-3 min-h-20 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-100"
-                    placeholder="Beskrivning"
+                    dir="auto"
+                    placeholder={t('common.description')}
                   />
-                  {item.sourceText && <p className="mt-2 text-xs text-zinc-500">Källa: {item.sourceText}</p>}
+                  {item.sourceText && <p className="mt-2 text-xs text-zinc-500">{t('analysis.source', { text: item.sourceText })}</p>}
                 </div>
               ))}
             </div>
@@ -407,12 +420,12 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
             <div className="rounded-lg border border-sky-200 bg-sky-50 p-3">
               <SectionHeader
                 icon={<FileText className="h-4 w-4 text-sky-700" />}
-                title="Informationspunkter"
+                title={t('analysis.information')}
                 count={analysis.informationalItems.length}
               />
               <ul className="mt-2 space-y-2">
                 {analysis.informationalItems.map((item, index) => (
-                  <li key={`${item.title}-${index}`} className="text-sm text-sky-950">
+                  <li key={`${item.title}-${index}`} dir="auto" className="text-sm text-sky-950">
                     <span className="font-medium">{item.title}</span>
                     {item.description ? `: ${item.description}` : ''}
                   </li>
@@ -429,7 +442,7 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
               className="flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white transition-colors hover:bg-emerald-700 disabled:bg-zinc-300"
             >
               {isApproving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-              {isApproving ? 'Skapar...' : `Godkänn valda (${selectedCount})`}
+              {isApproving ? t('common.creating') : t('analysis.approveSelected', { number: selectedCount })}
             </button>
             <button
               type="button"
@@ -437,7 +450,7 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
               className="flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50"
             >
               <X className="h-4 w-4" />
-              Avbryt
+              {t('common.cancel')}
             </button>
           </div>
         </div>
