@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { login, resetGoogleRequests, sentRequests, uniqueUser } from './helpers';
+import { login, openAdd, openPage, resetGoogleRequests, sentRequests, uniqueUser } from './helpers';
 
 // Headless Chromium does not render audio reliably (on macOS a tone records as 0 bytes), so the
 // test replaces the browser's recording layer: the microphone and MediaRecorder hand the app a
@@ -37,6 +37,7 @@ test('ett röstkommando granskas, godkänns och blir en uppgift i Google Tasks',
   await useRecordedAudio(page);
   await login(page, uniqueUser('rost'));
 
+  await openAdd(page);
   await page.getByRole('button', { name: 'Spela in röstkommando' }).click();
   await expect(page.getByText('Spelar in...')).toBeVisible();
   await page.waitForTimeout(1500);
@@ -52,6 +53,7 @@ test('ett röstkommando granskas, godkänns och blir en uppgift i Google Tasks',
 
   await page.getByRole('button', { name: 'Godkänn', exact: true }).click();
   await expect(page.getByText('Att göra-post har sparats')).toBeVisible();
+  await openPage(page, 'tasks');
   await expect(page.getByRole('listitem').filter({ hasText: 'Köpa mjölk' })).toBeVisible();
   const created = await sentRequests(request, 'POST', '/tasks/v1/lists/@default/tasks');
   expect(created.map(entry => entry.body.title)).toEqual(['Köpa mjölk']);

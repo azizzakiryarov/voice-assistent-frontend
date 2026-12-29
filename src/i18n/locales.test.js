@@ -74,8 +74,8 @@ test('texterna i koden finns i språkfilerna, och inga blir över', () => {
 
 test('ryska och arabiska får rätt pluralform', () => {
   const count = (code, number) => translate(locales[code], 'tasks.count', { count: number });
-  assert.deepEqual([1, 3, 5, 21].map(number => count('ru', number)), ['1 запись', '3 записи', '5 записей', '21 запись']);
-  assert.deepEqual([0, 1, 2, 3, 11].map(number => count('ar', number)), ['لا توجد عناصر', 'عنصر واحد', 'عنصران', '3 عناصر', '11 عنصرًا']);
+  assert.deepEqual([1, 3, 5, 21].map(number => count('ru', number)), ['1 задача', '3 задачи', '5 задач', '21 задача']);
+  assert.deepEqual([0, 1, 2, 3, 11].map(number => count('ar', number)), ['لا توجد مهام', 'مهمة واحدة', 'مهمتان', '3 مهام', '11 مهمة']);
 });
 
 test('egna ord hålls ihop i en mening som läses åt andra hållet', () => {

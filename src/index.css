@@ -7,3 +7,8 @@
 [dir='auto']:placeholder-shown {
   direction: inherit;
 }
+
+/* Notifications slide in from the side they are on. */
+[dir='rtl'] {
+  --slide-from: -100%;
+}

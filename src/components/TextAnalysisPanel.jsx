@@ -56,7 +56,7 @@ function SectionHeader({ icon, title, count }) {
   );
 }
 
-export function TextAnalysisPanel({ onApproved, addNotification }) {
+export function TextAnalysisPanel({ onReady, onApproved, addNotification }) {
   const { t, codeText, errorText } = useLanguage();
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
@@ -99,6 +99,7 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
         warnings: result.warnings || []
       });
       addNotification(t('analysis.ready'), 'success');
+      onReady?.();
     } catch (error) {
       const message = error.code === 'ECONNABORTED'
         ? t('analysis.errors.timeout')
@@ -166,7 +167,7 @@ export function TextAnalysisPanel({ onApproved, addNotification }) {
   };
 
   return (
-    <div className="space-y-4 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm sm:p-5">
+    <div className="space-y-4">
       <form onSubmit={handleAnalyze} className="space-y-3">
         <div className="flex items-center gap-2">
           <FileText className="h-5 w-5 text-teal-700" />

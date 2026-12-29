@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { login, resetGoogleRequests, sentRequests, uniqueUser } from './helpers';
+import { login, openAdd, openPage, resetGoogleRequests, sentRequests, uniqueUser } from './helpers';
 
 function hasTesseract() {
   try {
@@ -27,6 +27,7 @@ test('ett fotat formulär läses med OCR och blir förslag som kan godkännas', 
   await formPage.close();
 
   await login(page, uniqueUser('formular'));
+  await openAdd(page, 'photo');
   await page.locator('input[type="file"]').setInputFiles({ name: 'formular.png', mimeType: 'image/png', buffer: photo });
   await expect(page.getByAltText('Förhandsvisning av valt formulär')).toBeVisible();
   await page.getByRole('button', { name: 'Analysera bild' }).click();
@@ -34,6 +35,7 @@ test('ett fotat formulär läses med OCR och blir förslag som kan godkännas', 
   await page.getByText('Visa OCR-text').click({ timeout: 60000 });
   await expect(page.getByText(/Parent meeting/)).toBeVisible();
   await page.getByRole('button', { name: /Godkänn \d+ förslag/ }).click();
+  await openPage(page, 'tasks');
   await expect(page.getByRole('listitem').filter({ hasText: 'Lämna in blanketten' })).toBeVisible();
 
   expect(await sentRequests(request, 'POST', '/calendar-api/calendar/v3/calendars/primary/events')).toHaveLength(1);

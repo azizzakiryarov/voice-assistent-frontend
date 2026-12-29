@@ -1,9 +1,13 @@
 import { useLayoutEffect, useMemo, useState } from 'react';
+import { toDate } from '../dates';
 import { LanguageContext } from './LanguageContext';
 import { FALLBACK_LANGUAGE, LANGUAGES } from './languages';
 import { findText, pickLanguage, translate } from './translate';
 
 const STORAGE_KEY = 'voice-assistant-ui-language';
+
+// The month as a word: 04/03/2027 is April to some readers and March to others.
+const DATE_FORMAT = { day: 'numeric', month: 'short', year: 'numeric' };
 
 const readSavedLanguage = () => {
   try {
@@ -25,6 +29,7 @@ export function LanguageProvider({ children }) {
 
     return {
       language,
+      locale,
       setLanguage: (code) => {
         setLanguageState(code);
         try {
@@ -40,10 +45,8 @@ export function LanguageProvider({ children }) {
       errorText: (key, detail) => (
         detail ? t('common.withDetail', { message: t(key), detail }) : t(key)
       ),
-      // The month as a word: 04/03/2027 is April to some readers and March to others.
-      formatDate: (value) => (
-        value ? new Date(value).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : ''
-      ),
+      formatDate: (day, format = DATE_FORMAT) => (day ? toDate(day).toLocaleDateString(locale, format) : ''),
+      formatNumber: (value) => new Intl.NumberFormat(locale).format(value),
       formatPercent: (value) => new Intl.NumberFormat(locale, { style: 'percent' }).format(value),
     };
   }, [language]);

@@ -6,7 +6,6 @@
   },
   "app": {
     "title": "Голосовой помощник",
-    "tagline": "Задачи, голосовые команды и синхронизация с Google для вашего аккаунта.",
     "language": "Язык",
     "loadingProfile": "Загрузка профиля..."
   },
@@ -25,31 +24,51 @@
     "description": "Описание",
     "withDetail": "{{message}} ({{detail}})",
     "summary": "Краткое содержание",
-    "created": "Создано. События в календаре: {{events}}, задачи: {{todos}}"
+    "created": "Создано. События в календаре: {{events}}, задачи: {{todos}}",
+    "save": "Сохранить"
+  },
+  "nav": {
+    "label": "Главное меню",
+    "today": "Сегодня",
+    "calendar": "Календарь",
+    "tasks": "Задачи",
+    "more": "Ещё"
+  },
+  "add": {
+    "way": "Как добавить?",
+    "ways": {
+      "task": "Задача",
+      "text": "Текст",
+      "photo": "Фото"
+    },
+    "titlePlaceholder": "Что нужно сделать?",
+    "speak": "Или скажите вслух",
+    "when": "Когда?",
+    "otherDate": "Другая дата"
+  },
+  "today": {
+    "progress": "Готово: {{done}} из {{total}}",
+    "empty": "На сегодня ничего не запланировано"
+  },
+  "calendar": {
+    "week": "Неделя {{number}}",
+    "previous": "Предыдущая неделя",
+    "next": "Следующая неделя",
+    "nothing": "Ничего не запланировано",
+    "onlyTasks": "Здесь показаны ваши задачи. Встречи находятся в Google Календаре.",
+    "openGoogle": "Открыть Google Календарь"
   },
   "tasks": {
-    "heading": "Задачи",
-    "count_one": "{{count}} запись",
-    "count_few": "{{count}} записи",
-    "count_many": "{{count}} записей",
-    "count_other": "{{count}} записи",
-    "newPlaceholder": "Добавить новую задачу...",
-    "addDueDate": "Добавить срок",
     "dueDate": "Срок",
-    "dueDateValue": "Срок: {{date}}",
-    "dueDateInfo": "Срок {{date}}",
-    "dueDateSet": "Дата установлена: {{date}}",
     "overdue": "Просрочено",
     "loading": "Загрузка задач...",
     "empty": "Задач пока нет",
     "untitled": "Задача без названия",
-    "completedHeading": "Выполненные ({{number}})",
     "markDone": "Отметить как выполненную",
     "markNotDone": "Отметить как невыполненную",
     "remove": "Удалить задачу",
     "synced": "Синхронизировано с Google Tasks",
     "local": "Локальная задача",
-    "idInfo": "ID {{id}}",
     "id": "ID",
     "status": "Статус",
     "done": "Выполнена",
@@ -65,10 +84,19 @@
       "create": "Не удалось создать задачу",
       "update": "Не удалось обновить статус",
       "remove": "Не удалось удалить задачу"
+    },
+    "count_one": "{{count}} задача",
+    "count_few": "{{count}} задачи",
+    "count_many": "{{count}} задач",
+    "count_other": "{{count}} задачи",
+    "groups": {
+      "overdue": "Просроченные",
+      "tomorrow": "Завтра",
+      "later": "Позже",
+      "done": "Готово"
     }
   },
   "sync": {
-    "heading": "Синхронизация",
     "calendar": "Google Календарь",
     "tasks": "Google Tasks",
     "start": "Синхронизировать Google Tasks",
@@ -81,11 +109,9 @@
       "CHECKING": "Проверка"
     }
   },
-  "overview": {
-    "heading": "Обзор",
-    "total": "Всего",
-    "done": "Готово",
-    "fromGoogle": "Из Google Tasks"
+  "more": {
+    "google": "Google",
+    "account": "Аккаунт"
   },
   "voice": {
     "record": "Записать голосовую команду",
@@ -134,16 +160,6 @@
       "missing": "Микрофон не найден",
       "unsupported": "Микрофон не поддерживается"
     }
-  },
-  "email": {
-    "heading": "Проверьте адрес эл. почты",
-    "intro": "В записи найден этот адрес эл. почты. Проверьте его и при необходимости исправьте:",
-    "placeholder": "name@example.com",
-    "confirm": "Подтвердить",
-    "error": "Не удалось подтвердить адрес эл. почты.",
-    "verified": "Адрес эл. почты подтверждён: {{email}}",
-    "cancelled": "Проверка адреса отменена",
-    "verifiedLabel": "Подтверждённый адрес: {{email}}"
   },
   "analysis": {
     "heading": "Анализ текста",

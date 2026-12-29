@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { login, resetGoogleRequests, sentRequests, uniqueUser } from './helpers';
+import { login, openAdd, openPage, resetGoogleRequests, sentRequests, uniqueUser } from './helpers';
 
 const SCHOOL_EMAIL = `Hej!
 Föräldramöte 15 mars 2027 klockan 18-19 i aulan.
@@ -10,6 +10,7 @@ test('ett inklistrat mejl blir en kalenderhändelse och en uppgift efter godkän
   await resetGoogleRequests(request);
   await login(page, uniqueUser('text'));
 
+  await openAdd(page, 'text');
   await page.getByPlaceholder('Rubrik eller källa, t.ex. Mejl från skolan').fill('Mejl från skolan');
   await page.getByPlaceholder('Klistra in mejlet eller texten här...').fill(SCHOOL_EMAIL);
   await page.getByRole('button', { name: 'Analysera text' }).click();
@@ -20,6 +21,7 @@ test('ett inklistrat mejl blir en kalenderhändelse och en uppgift efter godkän
   expect(await sentRequests(request, 'POST', '/calendar-api/.*')).toHaveLength(0);
 
   await page.getByRole('button', { name: /Godkänn valda \(2\)/ }).click();
+  await openPage(page, 'tasks');
   await expect(page.getByRole('listitem').filter({ hasText: 'Lämna in blanketten' })).toBeVisible();
 
   const events = await sentRequests(request, 'POST', '/calendar-api/calendar/v3/calendars/primary/events');
@@ -43,6 +45,7 @@ test('en bokning med klockslag visar tid och längd och inga upprepningar', asyn
   await resetGoogleRequests(request);
   await login(page, uniqueUser('booking'));
 
+  await openAdd(page, 'text');
   await page.getByPlaceholder('Klistra in mejlet eller texten här...').fill(GYM_BOOKING);
   await page.getByRole('button', { name: 'Analysera text' }).click();
 

@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { addDays, weekNumber, weekOf } from './dates.js';
+import { groupTasks } from './tasks.js';
+
+test('dagar räknas rätt över årsskifte och sommartid', () => {
+  assert.equal(addDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(addDays('2027-03-27', 1), '2027-03-28');
+  assert.equal(addDays('2027-03-28', 1), '2027-03-29');
+  assert.equal(addDays('2027-11-01', -1), '2027-10-31');
+});
+
+test('veckan börjar på den dag som språket är vant vid', () => {
+  assert.deepEqual([weekOf('2027-01-03', 'sv-SE')[0], weekOf('2027-01-03', 'sv-SE')[6]], ['2026-12-28', '2027-01-03']);
+  assert.equal(weekOf('2027-01-03', 'en-US')[0], '2027-01-03');
+});
+
+test('veckonummer följer svensk standard', () => {
+  assert.deepEqual(
+    ['2026-12-28', '2027-01-03', '2027-01-04', '2027-12-31', '2025-12-29'].map(weekNumber),
+    [53, 53, 1, 52, 1]
+  );
+});
+
+test('uppgifter hamnar i rätt grupp, med tidigaste datum först', () => {
+  const task = (id, dueDate, completed = false) => ({ id, dueDate, completed });
+  const groups = groupTasks([
+    task('utan datum', null),
+    task('nästa vecka', '2027-01-06'),
+    task('i morgon', '2027-01-01'),
+    task('i dag', '2026-12-31'),
+    task('i går', '2026-12-30'),
+    task('förra veckan', '2026-12-24'),
+    task('klar i går', '2026-12-30', true),
+  ], '2026-12-31');
+
+  const ids = Object.fromEntries(Object.entries(groups).map(([name, tasks]) => [name, tasks.map(({ id }) => id)]));
+  assert.deepEqual(ids, {
+    overdue: ['förra veckan', 'i går'],
+    today: ['i dag'],
+    tomorrow: ['i morgon'],
+    later: ['nästa vecka', 'utan datum'],
+    done: ['klar i går'],
+  });
+});

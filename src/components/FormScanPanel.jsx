@@ -29,7 +29,7 @@ const withDefaults = (scan) => ({
   warnings: scan.warnings || [],
 });
 
-export function FormScanPanel({ onApproved, addNotification }) {
+export function FormScanPanel({ onReady, onApproved, addNotification }) {
   const { t, codeText, errorText, formatPercent } = useLanguage();
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -79,6 +79,7 @@ export function FormScanPanel({ onApproved, addNotification }) {
       const result = await scanForm(file);
       setScan(withDefaults(result));
       addNotification(t('scan.ready'), 'success');
+      onReady?.();
     } catch (error) {
       addNotification(
         errorText('scan.errors.read', error.response?.data?.message),
@@ -141,7 +142,7 @@ export function FormScanPanel({ onApproved, addNotification }) {
   };
 
   return (
-    <section className="space-y-4 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm sm:p-5">
+    <section className="space-y-4">
       <div>
         <div className="flex items-center gap-2">
           <Camera className="h-5 w-5 text-teal-700" />

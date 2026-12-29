@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { login, resetGoogleRequests, sentRequests, uniqueUser } from './helpers';
+import { addTask, login, openPage, resetGoogleRequests, sentRequests, uniqueUser } from './helpers';
 
 test.beforeEach(async ({ page, request }) => {
   await resetGoogleRequests(request);
@@ -7,8 +7,8 @@ test.beforeEach(async ({ page, request }) => {
 });
 
 test('skapa, klarmarkera och radera en uppgift speglas till Google Tasks', async ({ page, request }) => {
-  await page.getByPlaceholder('Lägg till en ny att göra-post...').fill('Köp kaffe');
-  await page.getByRole('button', { name: 'Lägg till', exact: true }).click();
+  await openPage(page, 'tasks');
+  await addTask(page, 'Köp kaffe');
 
   const task = page.getByRole('listitem').filter({ hasText: 'Köp kaffe' });
   await expect(task).toBeVisible();
@@ -18,7 +18,7 @@ test('skapa, klarmarkera och radera en uppgift speglas till Google Tasks', async
   expect(created[0].body).toMatchObject({ title: 'Köp kaffe', status: 'needsAction' });
 
   await task.getByRole('checkbox', { name: 'Markera som slutförd' }).click();
-  await expect(page.getByText('Slutförda (1)')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Klara' })).toBeVisible();
   await expect.poll(async () => (await sentRequests(request, 'PUT', '/tasks/v1/lists/.+/tasks/created-.+')).length)
     .toBe(1);
   const [updated] = await sentRequests(request, 'PUT', '/tasks/v1/lists/.+/tasks/created-.+');
@@ -32,6 +32,7 @@ test('skapa, klarmarkera och radera en uppgift speglas till Google Tasks', async
 });
 
 test('synk hämtar nya uppgifter från Google men inte gamla klara eller raderade', async ({ page }) => {
+  await openPage(page, 'tasks');
   await page.getByRole('button', { name: 'Synka Google Tasks' }).click();
   await expect(page.getByText('Google Tasks synkade: 1 nya, 0 uppdaterade')).toBeVisible();
 
