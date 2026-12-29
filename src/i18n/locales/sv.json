@@ -67,7 +67,8 @@
     "allDone": "Allt är klart i dag",
     "allDoneHint": "Bra jobbat. Resten kan vänta.",
     "choose": "Välj dagens viktigaste",
-    "change": "Ändra dagens viktigaste"
+    "change": "Ändra dagens viktigaste",
+    "schedule": "Schema"
   },
   "choose": {
     "title": "Vad är viktigast i dag?",
@@ -82,7 +83,16 @@
     "previous": "Föregående vecka",
     "next": "Nästa vecka",
     "nothing": "Inget inplanerat",
-    "onlyTasks": "Här visas dina uppgifter. Dina möten finns i Google Kalender.",
+    "choose": "Välj kalendrar",
+    "allDay": "Hela dagen",
+    "from": "Från {{time}}",
+    "until": "Till {{time}}",
+    "busy": "Upptagen",
+    "onlyInPlanner": "Bara i planeraren",
+    "loading": "Hämtar dina kalendrar...",
+    "error": "Kunde inte hämta dina kalendrar",
+    "unavailable": "Det här kunde inte hämtas: {{names}}",
+    "retry": "Försök igen",
     "openGoogle": "Öppna Google Kalender"
   },
   "tasks": {

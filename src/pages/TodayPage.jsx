@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { ListOrdered } from 'lucide-react';
+import { CalendarEvent } from '../components/CalendarEvent';
+import { CalendarStatus } from '../components/CalendarStatus';
 import { ChooseTasks } from '../components/ChooseTasks';
 import { NextTask } from '../components/NextTask';
 import { PageHeader } from '../components/PageHeader';
 import { TaskSection } from '../components/TaskList/TaskSection';
+import { eventsOn } from '../calendar';
 import { useLanguage } from '../i18n/LanguageContext';
 import { chosenTasks, groupTasks } from '../tasks';
+import { useCalendar } from '../useCalendar';
 
-export function TodayPage({ today, tasks, taskActions, onChoose }) {
+export function TodayPage({ today, tasks, taskActions, onChoose, calendarVersion }) {
   const { t, formatDate } = useLanguage();
+  const calendar = useCalendar(today, today, calendarVersion);
   const [isChoosing, setIsChoosing] = useState(false);
   const chooseButton = useRef(null);
   const wasChoosing = useRef(false);
@@ -27,6 +32,7 @@ export function TodayPage({ today, tasks, taskActions, onChoose }) {
   const doneToday = groups.done.filter(task => task.dueDate === today);
   const total = groups.today.length + doneToday.length;
   const [next, ...rest] = groups.today;
+  const events = eventsOn(calendar.events, today);
   const hasOpenTasks = groups.done.length < tasks.length;
 
   return (
@@ -35,31 +41,52 @@ export function TodayPage({ today, tasks, taskActions, onChoose }) {
         title={formatDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}
         subtitle={total > 0 && t('today.progress', { done: doneToday.length, total })}
       />
-      <div className="max-w-2xl space-y-8">
-        {next && <NextTask task={next} isMostImportant={next === chosen[0]} onToggle={taskActions.onToggle} />}
-        {!next && total > 0 && (
-          <section className="rounded-3xl bg-accent p-6 text-white">
-            <h2 className="text-3xl font-bold leading-tight">{t('today.allDone')}</h2>
-            <p className="mt-2">{t('today.allDoneHint')}</p>
-          </section>
-        )}
-        {total === 0 && <p className="text-lg text-zinc-600">{t('today.empty')}</p>}
+      {/* On a phone the schedule comes before the longer lists. On a computer it has its own column. */}
+      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
+        <div className="space-y-8">
+          {next && <NextTask task={next} isMostImportant={next === chosen[0]} onToggle={taskActions.onToggle} />}
+          {!next && total > 0 && (
+            <section className="rounded-3xl bg-accent p-6 text-white">
+              <h2 className="text-3xl font-bold leading-tight">{t('today.allDone')}</h2>
+              <p className="mt-2">{t('today.allDoneHint')}</p>
+            </section>
+          )}
+          {total === 0 && <p className="text-lg text-zinc-600">{t('today.empty')}</p>}
 
-        {hasOpenTasks && (
-          <button
-            ref={chooseButton}
-            type="button"
-            onClick={() => setIsChoosing(true)}
-            className="flex min-h-12 items-center gap-2 rounded-full bg-zinc-100 px-6 text-start font-medium transition-colors hover:bg-zinc-200"
-          >
-            <ListOrdered className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
-            {t(chosen.length > 0 ? 'today.change' : 'today.choose')}
-          </button>
-        )}
+          {hasOpenTasks && (
+            <button
+              ref={chooseButton}
+              type="button"
+              onClick={() => setIsChoosing(true)}
+              className="flex min-h-12 items-center gap-2 rounded-full bg-zinc-100 px-6 text-start font-medium transition-colors hover:bg-zinc-200"
+            >
+              <ListOrdered className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
+              {t(chosen.length > 0 ? 'today.change' : 'today.choose')}
+            </button>
+          )}
+        </div>
 
-        <TaskSection title={t('today.then')} tasks={rest} {...taskActions} />
-        <TaskSection title={t('tasks.groups.overdue')} tasks={groups.overdue} {...taskActions} />
-        <TaskSection title={t('tasks.groups.done')} tasks={doneToday} {...taskActions} />
+        <section className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <h2 className="mb-3 text-xl font-bold">{t('today.schedule')}</h2>
+          <CalendarStatus calendar={calendar} />
+          <ul className="space-y-2">
+            {events.map((event, index) => (
+              <CalendarEvent
+                key={`${event.calendarId} ${event.start} ${index}`}
+                event={event}
+                day={today}
+                calendar={calendar.calendars.find(({ id }) => id === event.calendarId)}
+              />
+            ))}
+          </ul>
+          {calendar.isLoaded && events.length === 0 && <p className="text-zinc-600">{t('calendar.nothing')}</p>}
+        </section>
+
+        <div className="space-y-8">
+          <TaskSection title={t('today.then')} tasks={rest} {...taskActions} />
+          <TaskSection title={t('tasks.groups.overdue')} tasks={groups.overdue} {...taskActions} />
+          <TaskSection title={t('tasks.groups.done')} tasks={doneToday} {...taskActions} />
+        </div>
       </div>
     </>
   );

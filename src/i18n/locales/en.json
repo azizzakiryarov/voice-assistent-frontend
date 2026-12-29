@@ -67,7 +67,8 @@
     "allDone": "Everything is done today",
     "allDoneHint": "Well done. The rest can wait.",
     "choose": "Choose what matters most",
-    "change": "Change what matters most"
+    "change": "Change what matters most",
+    "schedule": "Schedule"
   },
   "choose": {
     "title": "What matters most today?",
@@ -82,7 +83,16 @@
     "previous": "Previous week",
     "next": "Next week",
     "nothing": "Nothing planned",
-    "onlyTasks": "Your tasks are shown here. Your meetings are in Google Calendar.",
+    "choose": "Choose calendars",
+    "allDay": "All day",
+    "from": "From {{time}}",
+    "until": "Until {{time}}",
+    "busy": "Busy",
+    "onlyInPlanner": "Only in the planner",
+    "loading": "Getting your calendars...",
+    "error": "Could not get your calendars",
+    "unavailable": "Could not get: {{names}}",
+    "retry": "Try again",
     "openGoogle": "Open Google Calendar"
   },
   "tasks": {
