@@ -10,7 +10,11 @@ export function useSavedAnswers(scope, period, isAnswering) {
     let isCurrent = true;
     scope.readAnswers(period)
       .then(answers => isCurrent && setSaved({ period, answers }))
-      .catch(error => console.error('Failed to load the answers:', error));
+      .catch(error => {
+        console.error('Failed to load the answers:', error);
+        // The page then shows none. The questions read them again, and tell the person if that fails.
+        if (isCurrent) setSaved({ period, answers: {} });
+      });
     return () => {
       isCurrent = false;
     };

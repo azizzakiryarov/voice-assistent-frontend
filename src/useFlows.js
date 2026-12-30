@@ -24,6 +24,7 @@ export function useFlows() {
     begun,
     isShown: (flow) => Boolean(shown) && isSame(flow, shown.kind, shown.period),
     isAnyShown: Boolean(shown),
+    isBegun: (kind, period) => begun.some(flow => isSame(flow, kind, period)),
     show,
     // For a period that the person has not chosen. An answer that could not be saved yesterday still
     // belongs to yesterday, so it comes first.

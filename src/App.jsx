@@ -237,7 +237,8 @@ function App() {
     }
   };
 
-  const startDay = () => flows.showNext('startDay', today);
+  // Always about today, also when an answer from yesterday is left: this is what the day begins with.
+  const startDay = () => flows.show('startDay', today);
   const endDay = () => flows.showNext('endDay', dayToEnd());
 
   // todoIds are the most important tasks for target, or null if that choice is not changed.
@@ -277,6 +278,7 @@ function App() {
               taskActions={taskActions}
               onChoose={todoIds => handleChoose(DAY, today, todoIds, t('choose.saved'))}
               isAnswering={isAnswering}
+              isStartingDay={flows.isBegun('startDay', today)}
               onStartDay={startDay}
               onEndDay={endDay}
               calendarVersion={calendarVersion}

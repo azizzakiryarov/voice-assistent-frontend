@@ -89,3 +89,43 @@ test('knappen finns bara på morgonen, och frågorna går att hoppa över', asyn
   await expect(mainButton(page, startDay.open)).toBeHidden();
   await expect(mainButton(page, endDay.open)).toBeVisible();
 });
+
+test('den som stänger mitt i kan fortsätta där hen var', async ({ page }) => {
+  await start(page);
+  await mainButton(page, startDay.open).click();
+  await expect(dialog(page).getByRole('heading', { name: startDay.gratitude })).toBeVisible();
+  await answer(page).fill('Solen');
+  await press(page, questions.next, startDay.intention);
+  await answer(page).fill('Ta det');
+  await press(page, 'Stäng');
+  await mainButton(page, startDay.open).click();
+  await expect(answer(page)).toHaveValue('Ta det');
+  await press(page, questions.finish);
+  await expect(intention(page)).toContainText('Ta det');
+});
+
+test('ett halvfärdigt svar från i går hamnar inte i vägen för dagens', async ({ page }) => {
+  await start(page);
+  await mainButton(page, startDay.open).click();
+  await expect(dialog(page).getByRole('heading', { name: startDay.gratitude })).toBeVisible();
+  await answer(page).fill('Gårdagens sol');
+  await press(page, 'Stäng');
+  await page.clock.fastForward('24:00:00');
+  await mainButton(page, startDay.open).click();
+  await expect(dialog(page)).toContainText('tisdag 16 mars');
+  await expect(answer(page)).toHaveValue('');
+});
+
+test('knappen finns även när svaren inte gick att hämta', async ({ page }) => {
+  await start(page);
+  await answerInTheMorning(page);
+  await expect(intention(page)).toBeVisible();
+  await page.route('**/days/*/review', route => route.abort());
+  await page.reload();
+  await expect(mainButton(page, startDay.open)).toBeVisible();
+  await page.unroute('**/days/*/review');
+  await mainButton(page, startDay.open).click();
+  await expect(answer(page)).toHaveValue('Solen');
+  await press(page, 'Stäng');
+  await expect(intention(page)).toContainText('Ta det lugnt');
+});

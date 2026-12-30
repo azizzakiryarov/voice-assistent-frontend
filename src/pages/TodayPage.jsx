@@ -18,7 +18,7 @@ import { useIsMorning, useIsTimeToEndDay } from '../useToday';
 const GREY_BUTTON = 'flex min-h-12 items-center gap-2 rounded-full bg-zinc-100 px-6 text-start font-medium transition-colors hover:bg-zinc-200';
 
 export function TodayPage({
-  today, tasks, taskActions, onChoose, isAnswering, onStartDay, onEndDay, calendarVersion, session,
+  today, tasks, taskActions, onChoose, isAnswering, isStartingDay, onStartDay, onEndDay, calendarVersion, session,
 }) {
   const { t, formatDate } = useLanguage();
   const calendar = useCalendar(today, today, calendarVersion);
@@ -26,7 +26,8 @@ export function TodayPage({
   const isMorning = useIsMorning();
   const isTimeToEndDay = useIsTimeToEndDay();
   const answers = useSavedAnswers(DAY, today, isAnswering);
-  const isStarted = Boolean(answers?.gratitude || answers?.intention);
+  // Someone who has stopped halfway can go on.
+  const canStartDay = isMorning && answers && !answers.intention && (!answers.gratitude || isStartingDay);
   const chooseButton = useRef(null);
   const wasChoosing = useRef(false);
 
@@ -94,7 +95,7 @@ export function TodayPage({
                 {t(chosen.length > 0 ? 'today.change' : 'today.choose')}
               </button>
             )}
-            {isMorning && answers && !isStarted && (
+            {canStartDay && (
               <button type="button" onClick={onStartDay} className={GREY_BUTTON}>
                 <Sun className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
                 {t('startDay.open')}
