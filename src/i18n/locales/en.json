@@ -132,6 +132,7 @@
       "4": "Good",
       "5": "Great"
     },
+    "habits": "Which habits did you keep today?",
     "memory": "What do you want to remember from today?",
     "tomorrow": {
       "title": "What matters most tomorrow?",
@@ -161,6 +162,22 @@
       "titleNow": "What should move to this week?",
       "hint": "Choose up to five. The rest stays under Tasks."
     }
+  },
+  "habits": {
+    "title": "Habits",
+    "period": "The last seven days",
+    "empty": "What do you want to do every day? Start with just one habit.",
+    "new": "New habit",
+    "example": "For example, read for 30 minutes",
+    "added": "The habit is added",
+    "full": "You have ten habits. Remove one to add another.",
+    "remove": "Remove {{name}}",
+    "removeWarning": "The habit disappears, and so do all the days you have ticked off.",
+    "confirmRemove": "Remove the habit",
+    "removed": "The habit is removed",
+    "loading": "Getting your habits...",
+    "notLoaded": "Your habits could not be loaded.",
+    "notSaved": "The change is not saved"
   },
   "calendar": {
     "week": "Week {{number}}",

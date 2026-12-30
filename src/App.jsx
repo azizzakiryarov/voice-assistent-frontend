@@ -6,6 +6,7 @@ import { Notifications } from './components/Notifications';
 import { QuestionFlow } from './components/QuestionFlow';
 import { useLanguage } from './i18n/LanguageContext';
 import { CalendarPage } from './pages/CalendarPage';
+import { HabitsPage } from './pages/HabitsPage';
 import { LoginPage } from './pages/LoginPage';
 import { MorePage } from './pages/MorePage';
 import { TasksPage } from './pages/TasksPage';
@@ -267,7 +268,7 @@ function App() {
       <div inert={isAdding || isAnswering || isFocusShown ? '' : undefined} className="md:flex">
         <Navigation page={page} onAdd={() => setIsAdding(true)} />
         <main className="min-w-0 max-w-6xl flex-1 px-5 pb-32 pt-5 md:px-11 md:pb-16 md:pt-9">
-          {!tasks && page !== 'more' && <p className="text-zinc-600">{t('tasks.loading')}</p>}
+          {!tasks && !['more', 'habits'].includes(page) && <p className="text-zinc-600">{t('tasks.loading')}</p>}
           {tasks && page === 'today' && (
             <TodayPage
               today={today}
@@ -292,6 +293,7 @@ function App() {
           {tasks && page === 'tasks' && (
             <TasksPage today={today} tasks={tasks} taskActions={taskActions} onSync={handleSync} isSyncing={isSyncing} />
           )}
+          {page === 'habits' && <HabitsPage today={today} addNotification={addNotification} />}
           {page === 'more' && (
             <MorePage
               user={currentUser}

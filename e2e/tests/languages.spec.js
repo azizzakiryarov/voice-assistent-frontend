@@ -99,9 +99,18 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
       await pressInDialog(page, texts.common.close);
 
       await openPage(page, 'more', texts);
-      const { endDay, planWeek, endWeek, questions } = texts;
+      const { habits, endDay, planWeek, endWeek, questions } = texts;
+      await page.getByRole('main').getByRole('link', { name: habits.title }).click();
+      await expect(page.getByText(habits.empty)).toBeVisible();
+      await page.getByRole('textbox', { name: habits.new }).fill('Coffee 9');
+      await page.getByRole('main').getByRole('button', { name: texts.common.add }).click();
+      await page.getByRole('main').getByRole('button', { name: /Coffee 9/ }).click();
+      await expect(page.getByText(habits.removeWarning)).toBeVisible();
+      await expectOwnLanguageThatFits(page, code);
+      await openPage(page, 'more', texts);
+
       for (const [flow, titles] of [
-        [endDay, [endDay.score.title, endDay.mood.title, endDay.memory, endDay.tomorrow.title]],
+        [endDay, [endDay.score.title, endDay.mood.title, endDay.habits, endDay.memory, endDay.tomorrow.title]],
         [planWeek, [planWeek.intention, planWeek.tasks.title]],
         // It is Monday. Most look back on last week then, but where the week begins on a Saturday it is this one.
         [endWeek, [endWeek.wins, endWeek.lessons, endWeek.tasks[code === 'ar' ? 'title' : 'titleNow']]],

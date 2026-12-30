@@ -1,4 +1,4 @@
-import { CalendarCheck, ChevronRight, History, LogOut, Moon } from 'lucide-react';
+import { CalendarCheck, ChevronRight, History, LogOut, Moon, Repeat } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -14,18 +14,19 @@ function SyncState({ name, state = 'CHECKING' }) {
   );
 }
 
-function Questions({ icon, name, onOpen }) {
+// Goes to a page if it gets href, and otherwise opens something on this one.
+function Row({ icon, name, href, onOpen }) {
   const Icon = icon;
+  const Element = href ? 'a' : 'button';
   return (
-    <button
-      type="button"
-      onClick={onOpen}
+    <Element
+      {...(href ? { href } : { type: 'button', onClick: onOpen })}
       className="flex min-h-[3.75rem] w-full items-center gap-4 border-b border-zinc-200 text-start text-lg font-medium"
     >
       <Icon className="h-6 w-6 flex-shrink-0 text-accent" aria-hidden="true" />
       <span className="flex-1">{name}</span>
       <ChevronRight className="h-5 w-5 flex-shrink-0 text-zinc-500 rtl:-scale-x-100" aria-hidden="true" />
-    </button>
+    </Element>
   );
 }
 
@@ -37,18 +38,18 @@ export function MorePage({ user, syncStatus, canAnswer, onEndDay, onPlanWeek, on
     <>
       <PageHeader title={t('nav.more')} />
       <div className="max-w-2xl space-y-8">
+        <section>
+          <h2 className="text-zinc-600">{t('more.day')}</h2>
+          {canAnswer && <Row icon={Moon} name={t('endDay.open')} onOpen={onEndDay} />}
+          <Row icon={Repeat} name={t('habits.title')} href="#habits" />
+        </section>
+
         {canAnswer && (
-          <>
-            <section>
-              <h2 className="text-zinc-600">{t('more.day')}</h2>
-              <Questions icon={Moon} name={t('endDay.open')} onOpen={onEndDay} />
-            </section>
-            <section>
-              <h2 className="text-zinc-600">{t('more.week')}</h2>
-              <Questions icon={CalendarCheck} name={t('planWeek.open')} onOpen={onPlanWeek} />
-              <Questions icon={History} name={t('endWeek.open')} onOpen={onEndWeek} />
-            </section>
-          </>
+          <section>
+            <h2 className="text-zinc-600">{t('more.week')}</h2>
+            <Row icon={CalendarCheck} name={t('planWeek.open')} onOpen={onPlanWeek} />
+            <Row icon={History} name={t('endWeek.open')} onOpen={onEndWeek} />
+          </section>
         )}
 
         <section>

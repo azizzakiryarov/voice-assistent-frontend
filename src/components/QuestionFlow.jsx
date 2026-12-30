@@ -6,12 +6,15 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { tasksToChooseFrom } from '../tasks';
 import { useAnswers } from '../useAnswers';
 import { useFullScreen } from '../useFullScreen';
+import { useHabits } from '../useHabits';
 import { useTaskChoice } from '../useTaskChoice';
+import { HabitChoice } from './HabitChoice';
 import { TaskChoice } from './TaskChoice';
 
 const MAX_LENGTH = 2000;
 const SCALE = [1, 2, 3, 4, 5];
 const FACES = [Frown, Annoyed, Meh, Smile, Laugh];
+const NO_HABITS = { habits: [], hasFailed: false };
 const ROUND = 'grid h-12 w-12 flex-none place-items-center rounded-full bg-zinc-100 transition-colors hover:bg-zinc-200';
 
 function Scale({ value, onChange, labelledBy, children }) {
@@ -34,15 +37,23 @@ function Scale({ value, onChange, labelledBy, children }) {
   );
 }
 
-function Questions({ kind, period, target, today, review, choice, step, setStep, onFinish, onClose, addNotification }) {
+function Questions({
+  kind, period, target, today, review, habits, choice, position, setPosition, onFinish, onClose, addNotification,
+}) {
   const { t, locale, errorText, formatDate, formatNumber, formatWeek } = useLanguage();
   const [isSaving, setIsSaving] = useState(false);
   const { answers, answer } = review;
+  const isReady = Boolean(answers) && Boolean(habits.habits);
+  const hasFailed = review.hasFailed || habits.hasFailed;
   const flow = FLOWS[kind];
   const isDay = flow.scope === DAY;
   const hasBegun = target === (isDay ? today : mondayOf(today, locale)); // the day or week to choose tasks for
-  const questions = flow.questions.filter(({ type }) => type !== 'tasks' || choice.sections.length > 0);
-  const index = Math.min(step, questions.length - 1);
+  const questions = flow.questions.filter(question => (
+    (question.type !== 'tasks' || choice.sections.length > 0) && (question.type !== 'habits' || habits.habits?.length > 0)
+  ));
+  const remaining = questions.findIndex(question => flow.questions.indexOf(question) >= position);
+  const index = remaining < 0 ? questions.length - 1 : remaining;
+  const goTo = (next) => setPosition(flow.questions.indexOf(questions[next]));
   const { type, name, title, titleNow = title, hint, moves, movesNow = moves } = questions[index];
   const isLast = index === questions.length - 1;
   const shownPeriod = type === 'tasks' ? target : period;
@@ -50,7 +61,7 @@ function Questions({ kind, period, target, today, review, choice, step, setStep,
   const isMoving = Boolean(moves) && choice.chosenTasks.some(task => (
     isDay ? task.dueDate !== target : task.chosenWeek && task.chosenWeek !== target
   ));
-  const dialog = useFullScreen({ view: answers ? title : 'loading', onEscape: () => !isSaving && onClose() });
+  const dialog = useFullScreen({ view: isReady ? title : 'loading', onEscape: () => !isSaving && onClose() });
 
   // Every answer is saved before the next question, so the person can stop at any time.
   const goOn = async (save, todoIds) => {
@@ -63,12 +74,24 @@ function Questions({ kind, period, target, today, review, choice, step, setStep,
       setIsSaving(false);
       return;
     }
-    if (!isLast) setStep(index + 1);
+    if (!isLast) goTo(index + 1);
     else if (await onFinish(target, todoIds)) return;
     setIsSaving(false);
   };
 
   const answerAndGoOn = () => goOn(review.save, choice.isChanged ? choice.chosen : null);
+  const toggleHabit = async (id) => {
+    try {
+      await habits.toggle(id, period);
+    } catch (error) {
+      console.error('Failed to save the habit:', error);
+      addNotification(errorText('habits.notSaved', error.response?.data?.message), 'error');
+    }
+  };
+  const loadAgain = () => {
+    if (review.hasFailed) review.load();
+    if (habits.hasFailed) habits.load();
+  };
   const skip = () => goOn(type === 'tasks' ? review.save : () => review.skip(name), null);
 
   return (
@@ -76,8 +99,8 @@ function Questions({ kind, period, target, today, review, choice, step, setStep,
       ref={dialog}
       role="dialog"
       aria-modal="true"
-      aria-label={answers ? undefined : t(flow.title)}
-      aria-labelledby={answers ? 'question' : undefined}
+      aria-label={isReady ? undefined : t(flow.title)}
+      aria-labelledby={isReady ? 'question' : undefined}
       tabIndex={-1}
       className="fixed inset-0 z-30 overflow-y-auto bg-white outline-none"
     >
@@ -85,7 +108,7 @@ function Questions({ kind, period, target, today, review, choice, step, setStep,
         <div className="flex items-center gap-4">
           <button
             type="button"
-            onClick={index > 0 ? () => setStep(index - 1) : onClose}
+            onClick={index > 0 ? () => goTo(index - 1) : onClose}
             disabled={isSaving}
             aria-label={t(index > 0 ? 'questions.back' : 'common.close')}
             className={ROUND}
@@ -111,12 +134,12 @@ function Questions({ kind, period, target, today, review, choice, step, setStep,
           )}
         </div>
 
-        {!answers && (
+        {!isReady && (
           <div role="status" className="my-auto text-lg">
-            {review.hasFailed ? (
+            {hasFailed ? (
               <>
                 <p>{t('questions.notLoaded')}</p>
-                <button type="button" onClick={review.load} className="min-h-11 font-medium text-accent underline underline-offset-4">
+                <button type="button" onClick={loadAgain} className="min-h-11 font-medium text-accent underline underline-offset-4">
                   {t('calendar.retry')}
                 </button>
               </>
@@ -124,7 +147,7 @@ function Questions({ kind, period, target, today, review, choice, step, setStep,
           </div>
         )}
 
-        {answers && (
+        {isReady && (
           <>
             <div className={`w-full ${type === 'tasks' ? 'pt-8' : 'my-auto py-8'}`}>
               <p className="text-zinc-600">
@@ -161,6 +184,7 @@ function Questions({ kind, period, target, today, review, choice, step, setStep,
                     }}
                   </Scale>
                 )}
+                {type === 'habits' && <HabitChoice habits={habits.habits} day={period} onToggle={toggleHabit} />}
                 {type === 'text' && (
                   <>
                     <p id="question-hint" className="mb-3 text-zinc-600">{t('questions.short')}</p>
@@ -204,14 +228,17 @@ function Questions({ kind, period, target, today, review, choice, step, setStep,
                 >
                   {isSaving ? t('common.saving') : t(isLast ? 'questions.finish' : 'questions.next')}
                 </button>
-                <button
-                  type="button"
-                  onClick={skip}
-                  disabled={isSaving}
-                  className="min-h-12 rounded-full bg-zinc-100 px-6 text-lg font-medium transition-colors hover:bg-zinc-200 disabled:opacity-60"
-                >
-                  {t('questions.skip')}
-                </button>
+                {/* A habit is saved as soon as it is ticked off, so there is nothing to skip. */}
+                {type !== 'habits' && (
+                  <button
+                    type="button"
+                    onClick={skip}
+                    disabled={isSaving}
+                    className="min-h-12 rounded-full bg-zinc-100 px-6 text-lg font-medium transition-colors hover:bg-zinc-200 disabled:opacity-60"
+                  >
+                    {t('questions.skip')}
+                  </button>
+                )}
               </div>
             </div>
           </>
@@ -242,7 +269,10 @@ export function QuestionFlow({ kind, period, isOpen, today, tasks, onUnsavedChan
   // What did not get done during the week comes first when the person looks back on it.
   const monday = scope === DAY ? mondayOf(target, locale) : period;
   const choice = useTaskChoice(tasksToChooseFrom(tasks, today, monday, saved), saved);
-  const [step, setStep] = useState(0);
+  const asksForHabits = FLOWS[kind].questions.some(({ type }) => type === 'habits');
+  const habits = useHabits({ from: period, to: period, isActive: isOpen && asksForHabits });
+  // A place in the whole flow, so that the person stays on the same question when another one comes or goes.
+  const [position, setPosition] = useState(0);
   const { hasUnsaved } = review;
 
   useEffect(() => {
@@ -257,8 +287,9 @@ export function QuestionFlow({ kind, period, isOpen, today, tasks, onUnsavedChan
       today={today}
       review={review}
       choice={choice}
-      step={step}
-      setStep={setStep}
+      habits={asksForHabits ? habits : NO_HABITS}
+      position={position}
+      setPosition={setPosition}
       onFinish={(...choiceMade) => onFinish(kind, period, ...choiceMade)}
       {...props}
     />

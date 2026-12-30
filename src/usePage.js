@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export const PAGES = ['today', 'calendar', 'tasks', 'more'];
+export const PAGES = ['today', 'calendar', 'tasks', 'more', 'habits'];
 
 const readPage = () => {
   const page = window.location.hash.slice(1);
