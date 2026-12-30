@@ -5,13 +5,14 @@ import { CalendarStatus } from '../components/CalendarStatus';
 import { ChooseTasks } from '../components/ChooseTasks';
 import { NextTask } from '../components/NextTask';
 import { PageHeader } from '../components/PageHeader';
+import { SessionButton } from '../components/SessionButton';
 import { TaskSection } from '../components/TaskList/TaskSection';
 import { eventsOn } from '../calendar';
 import { useLanguage } from '../i18n/LanguageContext';
 import { chosenTasks, groupTasks } from '../tasks';
 import { useCalendar } from '../useCalendar';
 
-export function TodayPage({ today, tasks, taskActions, onChoose, calendarVersion }) {
+export function TodayPage({ today, tasks, taskActions, onChoose, calendarVersion, session }) {
   const { t, formatDate } = useLanguage();
   const calendar = useCalendar(today, today, calendarVersion);
   const [isChoosing, setIsChoosing] = useState(false);
@@ -44,7 +45,7 @@ export function TodayPage({ today, tasks, taskActions, onChoose, calendarVersion
       {/* On a phone the schedule comes before the longer lists. On a computer it has its own column. */}
       <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
         <div className="space-y-8">
-          {next && <NextTask task={next} isMostImportant={next === chosen[0]} onToggle={taskActions.onToggle} />}
+          {next && <NextTask task={next} isMostImportant={next === chosen[0]} onToggle={taskActions.onToggle} session={session} />}
           {!next && total > 0 && (
             <section className="rounded-3xl bg-accent p-6 text-white">
               <h2 className="text-3xl font-bold leading-tight">{t('today.allDone')}</h2>
@@ -52,6 +53,8 @@ export function TodayPage({ today, tasks, taskActions, onChoose, calendarVersion
             </section>
           )}
           {total === 0 && <p className="text-lg text-zinc-600">{t('today.empty')}</p>}
+          {/* The session can be about a task that is not for today any more. */}
+          {!next && session.focus && <SessionButton session={session} className="bg-accent text-white hover:bg-accent-dark" />}
 
           {hasOpenTasks && (
             <button

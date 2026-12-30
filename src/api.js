@@ -236,6 +236,14 @@ export const fetchCalendar = async (from, to) => {
   });
 };
 
+// The same session is counted once, so it can be sent again when the answer was lost.
+export const saveFocusSession = async ({ todoId, startedAt, minutes }) => {
+  return axiosRetry(async () => {
+    const response = await apiClient.post(`/todos/${todoId}/focus-sessions`, { startedAt, minutes });
+    return response.data;
+  });
+};
+
 export const deleteTodo = async (id) => {
   return axiosRetry(async () => {
     await apiClient.delete(`/todos/${id}`);

@@ -2,14 +2,20 @@ import { useRef } from 'react';
 import { Check } from 'lucide-react';
 import { WORK } from '../areas';
 import { useLanguage } from '../i18n/LanguageContext';
+import { SessionButton } from './SessionButton';
 import { taskDetails, taskTitle } from './TaskList/taskText';
 
 const DOUBLE_CLICK_MS = 500;
+const OUTLINE = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
 // The one task to do now, large at the top of the day.
-export function NextTask({ task, isMostImportant, onToggle }) {
+export function NextTask({ task, isMostImportant, onToggle, session }) {
   const { t, codeText } = useLanguage();
-  const information = [task.area === WORK && codeText('area', WORK), taskDetails(task)].filter(Boolean).join(' · ');
+  const information = [
+    task.area === WORK && codeText('area', WORK),
+    task.focusSessions > 0 && t('focus.count', { count: task.focusSessions }),
+    taskDetails(task),
+  ].filter(Boolean).join(' · ');
 
   const lastFinish = useRef(-Infinity);
 
@@ -27,16 +33,24 @@ export function NextTask({ task, isMostImportant, onToggle }) {
         <bdi>{taskTitle(task) || t('tasks.untitled')}</bdi>
       </h2>
       {information && <p className="mt-2 line-clamp-3 break-words">{information}</p>}
-      <button
-        type="button"
-        onClick={finish}
-        onKeyDown={event => event.repeat && event.preventDefault()}
-        aria-describedby="next-task"
-        className="mt-6 flex min-h-12 items-center gap-2 rounded-full bg-white px-6 text-lg font-semibold text-zinc-950 transition-colors hover:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-      >
-        <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
-        {t('today.done')}
-      </button>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <SessionButton
+          session={session}
+          todoId={task.id}
+          aria-describedby="next-task"
+          className={`bg-white text-zinc-950 hover:bg-zinc-100 ${OUTLINE}`}
+        />
+        <button
+          type="button"
+          onClick={finish}
+          onKeyDown={event => event.repeat && event.preventDefault()}
+          aria-describedby="next-task"
+          className={`flex min-h-12 items-center gap-2 rounded-full px-6 text-lg font-semibold ring-2 ring-inset ring-white transition-colors hover:bg-black/20 ${OUTLINE}`}
+        >
+          <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
+          {t('today.done')}
+        </button>
+      </div>
     </section>
   );
 }

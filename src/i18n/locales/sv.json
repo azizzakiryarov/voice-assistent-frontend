@@ -78,6 +78,33 @@
     "saved": "Dagens viktigaste uppgifter är sparade",
     "error": "Kunde inte spara valet"
   },
+  "focus": {
+    "start": "Starta",
+    "length": "Hur långt pass?",
+    "minutes": "{{minutes}} min",
+    "pause": "Pausa",
+    "resume": "Fortsätt",
+    "finish": "Passet är klart",
+    "cancel": "Avbryt utan att räkna passet",
+    "rest": "Ta en paus",
+    "again": "Starta nästa pass",
+    "taskDone": "Uppgiften är klar",
+    "hint": {
+      "ready": "Välj hur länge du vill arbeta med uppgiften.",
+      "work": "Gör bara den här uppgiften tills tiden är ute.",
+      "paused": "Tiden står kvar tills du är tillbaka.",
+      "rest": "Res på dig och drick vatten. Låt telefonen vänta."
+    },
+    "goingOn": {
+      "ready": "Starta",
+      "work": "Passet pågår {{time}}",
+      "paused": "Pausat {{time}}",
+      "rest": "Paus {{time}}"
+    },
+    "count_one": "{{count}} fokuspass",
+    "count_other": "{{count}} fokuspass",
+    "notSaved": "Passet är inte sparat än. Appen försöker igen."
+  },
   "calendar": {
     "week": "Vecka {{number}}",
     "previous": "Föregående vecka",
