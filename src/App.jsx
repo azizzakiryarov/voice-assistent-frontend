@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AddDialog } from './components/AddDialog';
+import { EndDay } from './components/EndDay';
 import { FocusDialog } from './components/FocusDialog';
 import { Navigation } from './components/Navigation';
 import { Notifications } from './components/Notifications';
@@ -11,6 +12,7 @@ import { TasksPage } from './pages/TasksPage';
 import { TodayPage } from './pages/TodayPage';
 import { WORK } from './areas';
 import { createChangeQueue } from './changeQueue';
+import { addDays, dayToEnd } from './dates';
 import { isRunning } from './focus';
 import { withChosen } from './tasks';
 import { useFocus } from './useFocus';
@@ -40,6 +42,8 @@ function App() {
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
+  const [endingDay, setEndingDay] = useState(null); // the day whose questions are begun
+  const [isEndingDay, setIsEndingDay] = useState(false); // the questions are on the screen
   const [tasks, setTasks] = useState(null); // null until the first list has arrived
   const [notifications, setNotifications] = useState([]);
   const [calendarVersion, setCalendarVersion] = useState(0); // goes up when something was added to the calendar
@@ -146,6 +150,7 @@ function App() {
     setTasks(null);
     setSyncStatus(null);
     session.cancel();
+    setEndingDay(null);
     window.location.hash = '';
   };
 
@@ -216,12 +221,12 @@ function App() {
   };
 
   // The answer says if the choice was saved. If not, the person can try again without choosing from the start.
-  const handleChoose = async (todoIds) => {
+  const handleChoose = async (day, todoIds, message) => {
     try {
       // Any task can lose or get a place, so changes to all of them wait for this one.
-      const chosen = await changes.save(tasks.map(task => task.id), () => choosePriorities(today, todoIds));
-      setTasks(prev => prev && withChosen(prev, chosen, today));
-      addNotification(t('choose.saved'), 'success');
+      const chosen = await changes.save(tasks.map(task => task.id), () => choosePriorities(day, todoIds));
+      setTasks(prev => prev && withChosen(prev, chosen, day));
+      addNotification(message, 'success');
       return true;
     } catch (error) {
       console.error('Failed to choose the most important tasks:', error);
@@ -229,6 +234,20 @@ function App() {
       addNotification(errorText('choose.error', error.response?.data?.message), 'error');
       return false;
     }
+  };
+
+  const openEndDay = () => {
+    setEndingDay(dayToEnd());
+    setIsEndingDay(true);
+  };
+
+  // todoIds are the most important tasks for the day after, or null if that choice is not changed.
+  const finishDay = async (todoIds) => {
+    if (todoIds && !(await handleChoose(addDays(endingDay, 1), todoIds, t('endDay.finished')))) return false;
+    if (!todoIds) addNotification(t('endDay.finished'), 'success');
+    setIsEndingDay(false);
+    setEndingDay(null);
+    return true;
   };
 
   if (isAuthLoading) {
@@ -239,15 +258,16 @@ function App() {
 
   const taskActions = { onToggle: handleToggle, onDelete: handleDelete, onAreaChange: handleAreaChange, isSyncing };
 
-  // The time can run out while the person is adding something. The clock then waits until that is done.
-  const isFocusShown = session.isShown && !isAdding && Boolean(focusTask);
+  const isAnswering = isEndingDay && Boolean(endingDay) && Boolean(tasks);
+  // The time can run out while the person does something else. The clock then waits until that is done.
+  const isFocusShown = session.isShown && !isAdding && !isAnswering && Boolean(focusTask);
 
   return (
     <>
       <Notifications notifications={notifications} onRemove={removeNotification} />
 
       {/* While the dialog is open, nothing behind it can be reached with the keyboard or a screen reader. */}
-      <div inert={isAdding || isFocusShown ? '' : undefined} className="md:flex">
+      <div inert={isAdding || isAnswering || isFocusShown ? '' : undefined} className="md:flex">
         <Navigation page={page} onAdd={() => setIsAdding(true)} />
         <main className="min-w-0 max-w-6xl flex-1 px-5 pb-32 pt-5 md:px-11 md:pb-16 md:pt-9">
           {!tasks && page !== 'more' && <p className="text-zinc-600">{t('tasks.loading')}</p>}
@@ -256,7 +276,8 @@ function App() {
               today={today}
               tasks={tasks}
               taskActions={taskActions}
-              onChoose={handleChoose}
+              onChoose={todoIds => handleChoose(today, todoIds, t('choose.saved'))}
+              onEndDay={openEndDay}
               calendarVersion={calendarVersion}
               session={session}
             />
@@ -267,9 +288,24 @@ function App() {
           {tasks && page === 'tasks' && (
             <TasksPage today={today} tasks={tasks} taskActions={taskActions} onSync={handleSync} isSyncing={isSyncing} />
           )}
-          {page === 'more' && <MorePage user={currentUser} syncStatus={syncStatus} onLogout={handleLogout} />}
+          {page === 'more' && (
+            <MorePage user={currentUser} syncStatus={syncStatus} onEndDay={tasks && openEndDay} onLogout={handleLogout} />
+          )}
         </main>
       </div>
+
+      {tasks && endingDay && (
+        <EndDay
+          key={endingDay}
+          isOpen={isEndingDay}
+          day={endingDay}
+          today={today}
+          tasks={tasks}
+          onFinish={finishDay}
+          onClose={() => setIsEndingDay(false)}
+          addNotification={addNotification}
+        />
+      )}
 
       {isFocusShown && (
         <FocusDialog

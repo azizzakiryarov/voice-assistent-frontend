@@ -30,6 +30,15 @@ const overflow = (page) => page.evaluate(() => Math.max(
     .map(element => element.scrollWidth - element.clientWidth)
 ));
 
+// Words that are cut in two on a narrow phone because they don't fit on a line.
+async function brokenWords(page, labels) {
+  await page.setViewportSize({ width: 360, height: 800 });
+  return labels.evaluateAll(elements => elements.filter(element => {
+    const lines = Math.round(element.offsetHeight / parseFloat(getComputedStyle(element).lineHeight));
+    return lines > element.textContent.split(/\s+/).length;
+  }).map(element => element.textContent));
+}
+
 async function expectOwnLanguageThatFits(page, code) {
   expect(await textsFromOtherLanguages(page, code)).toEqual([]);
   for (const width of [360, 768, 1280]) {
@@ -71,6 +80,21 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
         }).toPass();
       }
       await focus.getByRole('button', { name: texts.common.close }).click();
+
+      await openPage(page, 'more', texts);
+      await page.getByRole('main').getByRole('button', { name: texts.endDay.open }).click();
+      const questions = page.getByRole('dialog');
+      for (const [name, next] of [['score', 'mood'], ['mood', 'memory'], ['memory', 'tomorrow'], ['tomorrow', null]]) {
+        const title = questions.getByRole('heading', { name: texts.endDay[name].title });
+        await expect(title).toBeVisible();
+        await expectOwnLanguageThatFits(page, code);
+        if (name === 'mood') expect(await brokenWords(page, questions.locator('[aria-pressed] span'))).toEqual([]);
+        if (next) await expect(async () => {
+          await questions.getByRole('button', { name: texts.endDay.next, exact: true }).click({ timeout: 1000 });
+          await expect(title).toBeHidden({ timeout: 300 });
+        }).toPass();
+      }
+      await questions.getByRole('button', { name: texts.common.close }).click();
 
       await openPage(page, 'tasks', texts);
       await page.getByRole('listitem').filter({ hasText: 'Coffee 7' }).getByRole('button', { expanded: false }).click();

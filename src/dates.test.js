@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addDays, weekNumber, weekOf } from './dates.js';
+import { addDays, dayToEnd, isTimeToEndDay, weekNumber, weekOf } from './dates.js';
 import { groupTasks } from './tasks.js';
 
 test('dagar räknas rätt över årsskifte och sommartid', () => {
@@ -8,6 +8,15 @@ test('dagar räknas rätt över årsskifte och sommartid', () => {
   assert.equal(addDays('2027-03-27', 1), '2027-03-28');
   assert.equal(addDays('2027-03-28', 1), '2027-03-29');
   assert.equal(addDays('2027-11-01', -1), '2027-10-31');
+});
+
+test('den som är uppe sent avslutar dagen som var', () => {
+  assert.equal(dayToEnd(new Date('2027-01-01T03:59:00')), '2026-12-31');
+  assert.equal(dayToEnd(new Date('2027-01-01T04:00:00')), '2027-01-01');
+  assert.deepEqual(
+    ['13:59', '14:00', '23:59', '03:59', '04:00'].map(time => isTimeToEndDay(new Date(`2027-01-01T${time}:00`))),
+    [false, true, true, true, false]
+  );
 });
 
 test('veckan börjar på den dag som språket är vant vid', () => {

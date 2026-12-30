@@ -1,19 +1,22 @@
 import { useEffect, useState } from 'react';
-import { today } from './dates';
+import { isTimeToEndDay, today } from './dates';
 
-// The app can stay open overnight, so the day is checked every minute and when the app is shown again.
-export function useToday() {
-  const [day, setDay] = useState(today);
+// The app can stay open overnight, so the clock is read every minute and when the app is shown again.
+function useClock(read) {
+  const [value, setValue] = useState(read);
 
   useEffect(() => {
-    const update = () => setDay(today());
+    const update = () => setValue(read());
     const timer = setInterval(update, 60000);
     document.addEventListener('visibilitychange', update);
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', update);
     };
-  }, []);
+  }, [read]);
 
-  return day;
+  return value;
 }
+
+export const useToday = () => useClock(today);
+export const useIsTimeToEndDay = () => useClock(isTimeToEndDay);
