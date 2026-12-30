@@ -293,7 +293,7 @@ function App() {
           {tasks && page === 'tasks' && (
             <TasksPage today={today} tasks={tasks} taskActions={taskActions} onSync={handleSync} isSyncing={isSyncing} />
           )}
-          {page === 'habits' && <HabitsPage today={today} addNotification={addNotification} />}
+          {page === 'habits' && <HabitsPage today={today} isHidden={isAnswering} addNotification={addNotification} />}
           {page === 'more' && (
             <MorePage
               user={currentUser}

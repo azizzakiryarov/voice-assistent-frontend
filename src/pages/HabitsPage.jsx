@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Trash2 } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { addDays } from '../dates';
@@ -13,6 +13,7 @@ const MAX_WEEKDAY_LENGTH = 4;
 
 function Habit({ habit: { id, name, doneDays }, days, today, onToggle, onRemove }) {
   const { t, formatDate } = useLanguage();
+  const [isAsking, setIsAsking] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);
   const removeButton = useRef(null);
   const weekday = days.some(day => formatDate(day, { weekday: 'short' }).length > MAX_WEEKDAY_LENGTH) ? 'narrow' : 'short';
@@ -23,8 +24,8 @@ function Habit({ habit: { id, name, doneDays }, days, today, onToggle, onRemove 
       <button
         ref={removeButton}
         type="button"
-        onClick={() => setIsRemoving(!isRemoving)}
-        aria-expanded={isRemoving}
+        onClick={() => setIsAsking(!isAsking)}
+        aria-expanded={isAsking}
         aria-label={t('habits.remove', { name })}
         className="grid h-11 w-11 flex-none place-items-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 md:order-last"
       >
@@ -55,16 +56,25 @@ function Habit({ habit: { id, name, doneDays }, days, today, onToggle, onRemove 
           );
         })}
       </div>
-      {isRemoving && (
+      {isAsking && (
         <div className="order-last flex w-full flex-wrap items-center gap-2.5 rounded-2xl bg-zinc-100 p-4">
           <p className="w-full">{t('habits.removeWarning')}</p>
-          <button type="button" onClick={onRemove} className="min-h-11 rounded-full bg-red-700 px-5 font-semibold text-white transition-colors hover:bg-red-800">
+          <button
+            type="button"
+            onClick={async () => {
+              setIsRemoving(true);
+              await onRemove();
+              setIsRemoving(false);
+            }}
+            disabled={isRemoving}
+            className="min-h-11 rounded-full bg-red-700 px-5 font-semibold text-white transition-colors hover:bg-red-800 disabled:opacity-60"
+          >
             {t('habits.confirmRemove')}
           </button>
           <button
             type="button"
             onClick={() => {
-              setIsRemoving(false);
+              setIsAsking(false);
               removeButton.current.focus();
             }}
             className="min-h-11 rounded-full bg-white px-5 font-medium transition-colors hover:bg-zinc-200"
@@ -77,19 +87,32 @@ function Habit({ habit: { id, name, doneDays }, days, today, onToggle, onRemove 
   );
 }
 
-export function HabitsPage({ today, addNotification }) {
+// isHidden is true while something else covers the page. The habits can be changed there.
+export function HabitsPage({ today, isHidden, addNotification }) {
   const { t, errorText } = useLanguage();
   const days = Array.from({ length: DAYS }, (_, index) => addDays(today, index - DAYS + 1));
-  const { habits, hasFailed, load, toggle, add, remove } = useHabits({ from: days[0], to: today });
+  const { habits, hasFailed, load, toggle, add, remove } = useHabits({
+    from: days[0], to: today, isActive: !isHidden,
+  });
   const [name, setName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const field = useRef(null);
+  const fullText = useRef(null); // takes the place of the field
+  const [changeCount, setChangeCount] = useState(0);
 
-  // Says if the change was saved.
+  useEffect(() => {
+    // What had the focus can be gone after a habit was added or removed.
+    if (changeCount > 0) (field.current ?? fullText.current)?.focus();
+  }, [changeCount]);
+
+  // Says if the change was saved. message is for when a habit was added or removed.
   const save = async (change, message) => {
     try {
       await change();
-      if (message) addNotification(message, 'success');
+      if (message) {
+        addNotification(message, 'success');
+        setChangeCount(previous => previous + 1);
+      }
       return true;
     } catch (error) {
       console.error('Failed to change the habits:', error);
@@ -135,9 +158,7 @@ export function HabitsPage({ today, addNotification }) {
                   days={days}
                   today={today}
                   onToggle={day => save(() => toggle(habit.id, day))}
-                  onRemove={async () => {
-                    if (await save(() => remove(habit.id), t('habits.removed'))) field.current?.focus();
-                  }}
+                  onRemove={() => save(() => remove(habit.id), t('habits.removed'))}
                 />
               ))}
             </ul>
@@ -163,7 +184,7 @@ export function HabitsPage({ today, addNotification }) {
                   {t(isSaving ? 'common.saving' : 'common.add')}
                 </button>
               </form>
-            ) : <p className="mt-6 text-zinc-600">{t('habits.full')}</p>}
+            ) : <p ref={fullText} tabIndex={-1} className="mt-6 text-zinc-600 outline-none">{t('habits.full')}</p>}
           </>
         )}
       </div>

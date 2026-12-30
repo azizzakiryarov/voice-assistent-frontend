@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { addHabit, fetchHabits, removeHabit, saveHabitDay } from './api';
 import { createChangeQueue } from './changeQueue';
 
+// Shared by the page and the evening questions, so that neither reads a day before the other has saved it.
+const changes = createChangeQueue();
+
 const withDay = (habit, day, isDone) => {
   const others = habit.doneDays.filter(other => other !== day);
   return { ...habit, doneDays: isDone ? [...others, day] : others };
@@ -11,7 +14,6 @@ const withDay = (habit, day, isDone) => {
 export function useHabits({ from, to, isActive = true }) {
   const [habits, setHabits] = useState(null); // null until the server has answered
   const [hasFailed, setHasFailed] = useState(false);
-  const [changes] = useState(createChangeQueue);
   const lastLoad = useRef(0);
 
   const load = useCallback(async () => {
@@ -24,11 +26,20 @@ export function useHabits({ from, to, isActive = true }) {
       console.error('Failed to load the habits:', error);
       if (thisLoad === lastLoad.current) setHasFailed(true);
     }
-  }, [changes, from, to]);
+  }, [from, to]);
 
   useEffect(() => {
     if (isActive) load();
   }, [isActive, load]);
+
+  const change = async (request) => {
+    try {
+      await request();
+    } catch (error) {
+      load(); // The answer can be lost although the change was saved.
+      throw error;
+    }
+  };
 
   // The three below fail if the change is not saved.
   const toggle = async (id, day) => {
@@ -37,22 +48,21 @@ export function useHabits({ from, to, isActive = true }) {
       previous.map(habit => (habit.id === id ? withDay(habit, day, value) : habit))
     ));
     show(isDone);
-    try {
-      await changes.save(id, () => saveHabitDay(id, day, isDone));
-    } catch (error) {
+    await change(() => changes.save(id, () => saveHabitDay(id, day, isDone)).catch(error => {
       show(!isDone);
-      load(); // The answer can be lost although the change was saved.
       throw error;
-    }
+    }));
   };
 
   const add = async (name) => {
-    await addHabit(name);
+    await change(() => addHabit(name));
     await load();
   };
 
   const remove = async (id) => {
-    await changes.save(id, () => removeHabit(id));
+    await change(() => changes.save(id, () => removeHabit(id)).catch(error => {
+      if (error.response?.status !== 404) throw error; // Not found: it is removed already.
+    }));
     setHabits(previous => previous.filter(habit => habit.id !== id));
   };
 

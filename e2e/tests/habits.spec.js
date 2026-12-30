@@ -134,6 +134,83 @@ test('samma vana läggs till en gång, och högst tio får plats', async ({ page
   await page.getByRole('textbox', { name: habits.new }).fill('Vana 10');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('group')).toHaveCount(10);
-  await expect(page.getByText(habits.full)).toBeVisible();
+  await expect(page.getByText(habits.full)).toBeFocused();
   await expect(page.getByRole('textbox', { name: habits.new })).toBeHidden();
+
+  // The keyboard goes on from the field, which was not there a moment ago.
+  await removeButton(page, 'Vana 10').click();
+  await page.getByRole('button', { name: habits.confirmRemove }).click();
+  await expect(page.getByRole('group')).toHaveCount(9);
+  await expect(page.getByRole('textbox', { name: habits.new })).toBeFocused();
+});
+
+test('en vana som redan är borta försvinner från sidan', async ({ page, context }) => {
+  await start(page);
+  await openHabits(page);
+  await addHabit(page, 'Läsa');
+  await addHabit(page, 'Promenad');
+
+  // The answer is lost on the way back.
+  await page.route(HABITS_API, async route => {
+    if (route.request().method() !== 'DELETE') return route.continue();
+    await route.fetch();
+    return route.abort();
+  });
+  await removeButton(page, 'Läsa').click();
+  await page.getByRole('button', { name: habits.confirmRemove }).click();
+  await expect(page.getByText(habits.notSaved)).toBeVisible();
+  await expect(page.getByRole('group')).toHaveCount(1);
+  await page.unroute(HABITS_API);
+
+  // Removed on another device.
+  const phone = await context.newPage();
+  await phone.goto('/#habits');
+  await removeButton(phone, 'Promenad').click();
+  await phone.getByRole('button', { name: habits.confirmRemove }).click();
+  await expect(phone.getByText(habits.empty)).toBeVisible();
+  await removeButton(page, 'Promenad').click();
+  await page.getByRole('button', { name: habits.confirmRemove }).click();
+  await expect(page.getByText(habits.removed)).toBeVisible();
+  await expect(page.getByText(habits.empty)).toBeVisible();
+});
+
+test('ett dubbelklick tar bort vanan utan felmeddelande', async ({ page }) => {
+  await start(page);
+  await openHabits(page);
+  await addHabit(page, 'Läsa');
+  const removals = [];
+  await page.route(HABITS_API, async route => {
+    if (route.request().method() === 'DELETE') {
+      removals.push(route.request().url());
+      await new Promise(resolve => { setTimeout(resolve, 500); });
+    }
+    await route.continue();
+  });
+  await removeButton(page, 'Läsa').click();
+  await page.getByRole('button', { name: habits.confirmRemove }).dblclick();
+  await expect(page.getByText(habits.empty)).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(removals).toHaveLength(1);
+  await expect(page.getByText(habits.notSaved)).toBeHidden();
+});
+
+test('det som bockas av i kvällens frågor syns på sidan bakom, även när det tar tid att spara', async ({ page }) => {
+  await start(page);
+  await openHabits(page);
+  await addHabit(page, 'Läsa');
+  await openPage(page, 'more');
+  await page.getByRole('main').getByRole('button', { name: endDay.open }).click();
+  await expect(dialog(page).getByRole('heading', { name: endDay.score.title })).toBeVisible();
+  await page.goBack(); // the habits are behind the questions now
+  await pressInDialog(page, questions.next);
+  await expect(dialog(page).getByRole('heading', { name: endDay.mood.title })).toBeVisible();
+  await pressInDialog(page, questions.next);
+  await expect(dialog(page).getByRole('heading', { name: endDay.habits })).toBeVisible();
+  await page.route(HABITS_API, async route => {
+    if (route.request().method() === 'PUT') await new Promise(resolve => { setTimeout(resolve, 1000); });
+    await route.continue();
+  });
+  await dialogButton(page, 'Läsa').click();
+  await dialogButton(page, common.close).click();
+  await expect(day(page, 'Läsa', MONDAY)).toHaveAttribute('aria-pressed', 'true');
 });
