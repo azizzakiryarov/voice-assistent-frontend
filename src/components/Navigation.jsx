@@ -1,6 +1,9 @@
 import { Calendar, Check, List, MoreHorizontal, Plus } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 
+// Pages that are opened from another page than the menu.
+const PARENTS = { habits: 'more' };
+
 // A word that is too long for its fifth of a narrow phone is divided, so that no language breaks the bar.
 const LINK_STYLE = 'flex min-w-0 flex-col items-center gap-0.5 rounded-xl py-1.5 text-center text-[13px] font-medium leading-tight '
   + 'hyphens-auto [overflow-wrap:anywhere] '
@@ -25,7 +28,7 @@ function PageLink({ page, icon, label, isCurrent }) {
 export function Navigation({ page, onAdd }) {
   const { t } = useLanguage();
   const link = (name, icon) => (
-    <PageLink page={name} icon={icon} label={t(`nav.${name}`)} isCurrent={page === name} />
+    <PageLink page={name} icon={icon} label={t(`nav.${name}`)} isCurrent={(PARENTS[page] ?? page) === name} />
   );
 
   return (

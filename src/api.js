@@ -242,6 +242,24 @@ export const saveWeekReview = async (monday, answers) => {
   return axiosRetry(async () => (await apiClient.put(`/weeks/${monday}/review`, answers)).data);
 };
 
+// The habits with the days between from and to when they were kept: [{ id, name, doneDays }].
+export const fetchHabits = async (from, to) => {
+  return axiosRetry(async () => (await apiClient.get('/habits', { params: { from, to } })).data);
+};
+
+export const addHabit = async (name) => {
+  await axiosRetry(() => apiClient.post('/habits', { name }));
+};
+
+export const removeHabit = async (id) => {
+  await axiosRetry(() => apiClient.delete(`/habits/${id}`));
+};
+
+export const saveHabitDay = async (id, day, isDone) => {
+  const url = `/habits/${id}/days/${day}`;
+  await axiosRetry(() => (isDone ? apiClient.put(url) : apiClient.delete(url)));
+};
+
 // How the day went: { score, mood, memory }, where null is not answered.
 export const fetchDayReview = async (day) => {
   return axiosRetry(async () => (await apiClient.get(`/days/${day}/review`)).data);

@@ -20,8 +20,8 @@ export const WEEK = {
   withChosen: withChosenForWeek,
 };
 
-// Short series of questions, one at a time. name is the answer's name on the server. A question of the
-// type "tasks" is about the most important tasks, and always comes last. They are chosen for the day or week
+// Short series of questions, one at a time. name is the answer's name on the server. Habits are
+// ticked off for the day, and only asked about if the person has any. A question of the type "tasks" is about the most important tasks, and always comes last. They are chosen for the day or week
 // that comes daysAhead after the one the questions are about. If it has begun before the person gets that
 // far, titleNow and movesNow are used.
 export const FLOWS = {
@@ -33,6 +33,7 @@ export const FLOWS = {
     questions: [
       { type: 'score', name: 'score', title: 'endDay.score.title' },
       { type: 'mood', name: 'mood', title: 'endDay.mood.title' },
+      { type: 'habits', title: 'endDay.habits' },
       { type: 'text', name: 'memory', title: 'endDay.memory' },
       {
         type: 'tasks',

@@ -132,6 +132,7 @@
       "4": "Bra",
       "5": "Toppen"
     },
+    "habits": "Vilka vanor höll du i dag?",
     "memory": "Vad vill du minnas från i dag?",
     "tomorrow": {
       "title": "Vad är viktigast i morgon?",
@@ -161,6 +162,22 @@
       "titleNow": "Vad ska följa med till den här veckan?",
       "hint": "Välj högst fem. Resten ligger kvar under Uppgifter."
     }
+  },
+  "habits": {
+    "title": "Vanor",
+    "period": "De senaste sju dagarna",
+    "empty": "Vad vill du göra varje dag? Börja gärna med en enda vana.",
+    "new": "Ny vana",
+    "example": "Till exempel läsa 30 minuter",
+    "added": "Vanan är tillagd",
+    "full": "Du har tio vanor. Ta bort en om du vill lägga till en annan.",
+    "remove": "Ta bort {{name}}",
+    "removeWarning": "Vanan försvinner, och även alla dagar du har bockat av.",
+    "confirmRemove": "Ta bort vanan",
+    "removed": "Vanan är borttagen",
+    "loading": "Hämtar dina vanor...",
+    "notLoaded": "Dina vanor kunde inte hämtas.",
+    "notSaved": "Ändringen är inte sparad"
   },
   "calendar": {
     "week": "Vecka {{number}}",
