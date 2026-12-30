@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Annoyed, ArrowLeft, Frown, Laugh, Meh, Smile, X } from 'lucide-react';
 import { addDays } from '../dates';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -32,22 +32,22 @@ function Scale({ value, onChange, labelledBy, children }) {
   );
 }
 
-function Questions({ day, today, review, choice, step, setStep, onFinish, onClose, addNotification }) {
+function Questions({ day, nextDay, today, review, choice, step, setStep, onFinish, onClose, addNotification }) {
   const { t, errorText, formatDate, formatNumber } = useLanguage();
   const [isSaving, setIsSaving] = useState(false);
   const { answers, answer } = review;
-  const nextDay = addDays(day, 1);
+  const isForToday = nextDay === today; // after midnight
   const steps = ['score', 'mood', 'memory', ...(choice.sections.length > 0 ? ['tomorrow'] : [])];
   const index = Math.min(step, steps.length - 1);
   const name = steps[index];
   const isLast = index === steps.length - 1;
-  const dialog = useFullScreen({ view: answers ? name : 'loading', onEscape: onClose });
+  const dialog = useFullScreen({ view: answers ? name : 'loading', onEscape: () => !isSaving && onClose() });
 
   // Every answer is saved before the next question, so the person can stop at any time.
-  const goOn = async () => {
+  const goOn = async (save, todoIds) => {
     setIsSaving(true);
     try {
-      await review.save();
+      await save();
     } catch (error) {
       console.error('Failed to save the review of the day:', error);
       addNotification(errorText('endDay.notSaved', error.response?.data?.message), 'error');
@@ -55,16 +55,12 @@ function Questions({ day, today, review, choice, step, setStep, onFinish, onClos
       return;
     }
     if (!isLast) setStep(index + 1);
-    else if (await onFinish(choice.isChanged ? choice.chosen : null)) return;
+    else if (await onFinish(nextDay, todoIds)) return;
     setIsSaving(false);
   };
 
-  const skip = () => {
-    if (name === 'tomorrow') choice.reset();
-    else review.undo(name);
-    if (isLast) onFinish(null);
-    else setStep(index + 1);
-  };
+  const answerAndGoOn = () => goOn(review.save, choice.isChanged ? choice.chosen : null);
+  const skip = () => goOn(name === 'tomorrow' ? review.save : () => review.skip(name), null);
 
   return (
     <div
@@ -126,7 +122,7 @@ function Questions({ day, today, review, choice, step, setStep, onFinish, onClos
                 {formatDate(name === 'tomorrow' ? nextDay : day, { weekday: 'long', day: 'numeric', month: 'long' })}
               </p>
               <h2 id="end-day-question" className="mb-6 text-balance text-3xl font-bold leading-tight md:text-4xl">
-                {t(`endDay.${name}.title`)}
+                {t(name === 'tomorrow' && isForToday ? 'choose.title' : `endDay.${name}.title`)}
               </h2>
 
               <fieldset disabled={isSaving} className="min-w-0">
@@ -185,13 +181,13 @@ function Questions({ day, today, review, choice, step, setStep, onFinish, onClos
               <p role="status" className="text-sm text-zinc-600 [&:not(:empty)]:pb-3">
                 {name === 'tomorrow' && [
                   choice.isFull && t('choose.full'),
-                  choice.isMoving && t(nextDay === today ? 'choose.moves' : 'endDay.tomorrow.moves'),
+                  choice.isMoving && t(isForToday ? 'choose.moves' : 'endDay.tomorrow.moves'),
                 ].filter(Boolean).join(' ')}
               </p>
               <div className="flex flex-wrap gap-3">
                 <button
                   type="button"
-                  onClick={goOn}
+                  onClick={answerAndGoOn}
                   disabled={isSaving}
                   className="min-h-12 rounded-full bg-accent px-7 text-lg font-semibold text-white transition-colors hover:bg-accent-dark disabled:opacity-60"
                 >
@@ -216,12 +212,30 @@ function Questions({ day, today, review, choice, step, setStep, onFinish, onClos
 
 // A few short questions, one at a time. The component stays in the page while it is closed,
 // so the person can close it, look something up and go on where they were.
-export function EndDay({ isOpen, day, today, tasks, ...props }) {
-  const review = useDayReview(day);
-  const choice = useTaskChoice({ tasks, today, day: addDays(day, 1) });
+export function EndDay({ isOpen, day, today, tasks, onUnsavedChange, ...props }) {
+  // The questions can be left open for days, and nobody plans a day that has passed.
+  const dayAfter = addDays(day, 1);
+  const nextDay = dayAfter < today ? today : dayAfter;
+  const review = useDayReview(day, isOpen);
+  const choice = useTaskChoice({ tasks, today, day: nextDay });
   const [step, setStep] = useState(0);
+  const { hasUnsaved } = review;
+
+  useEffect(() => {
+    onUnsavedChange(hasUnsaved);
+    return () => onUnsavedChange(false);
+  }, [hasUnsaved, onUnsavedChange]);
 
   return isOpen && (
-    <Questions day={day} today={today} review={review} choice={choice} step={step} setStep={setStep} {...props} />
+    <Questions
+      day={day}
+      nextDay={nextDay}
+      today={today}
+      review={review}
+      choice={choice}
+      step={step}
+      setStep={setStep}
+      {...props}
+    />
   );
 }

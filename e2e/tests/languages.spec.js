@@ -66,36 +66,6 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
       await expectOwnLanguageThatFits(page, code);
       await page.getByRole('button', { name: texts.common.save, exact: true }).click();
       await expect(page.getByText(texts.today.mostImportant, { exact: true })).toBeVisible();
-
-      await page.getByRole('main').getByRole('button', { name: texts.focus.start, exact: true }).click();
-      const focus = page.getByRole('dialog');
-      for (const [phase, next] of [['ready', 'start'], ['work', 'pause'], ['paused', 'finish'], ['rest', null]]) {
-        const hint = focus.getByText(texts.focus.hint[phase]);
-        await expect(hint).toBeVisible();
-        await expectOwnLanguageThatFits(page, code);
-        // A click right after a change is taken as a double click.
-        if (next) await expect(async () => {
-          await focus.getByRole('button', { name: texts.focus[next], exact: true }).click({ timeout: 1000 });
-          await expect(hint).toBeHidden({ timeout: 300 });
-        }).toPass();
-      }
-      await focus.getByRole('button', { name: texts.common.close }).click();
-
-      await openPage(page, 'more', texts);
-      await page.getByRole('main').getByRole('button', { name: texts.endDay.open }).click();
-      const questions = page.getByRole('dialog');
-      for (const [name, next] of [['score', 'mood'], ['mood', 'memory'], ['memory', 'tomorrow'], ['tomorrow', null]]) {
-        const title = questions.getByRole('heading', { name: texts.endDay[name].title });
-        await expect(title).toBeVisible();
-        await expectOwnLanguageThatFits(page, code);
-        if (name === 'mood') expect(await brokenWords(page, questions.locator('[aria-pressed] span'))).toEqual([]);
-        if (next) await expect(async () => {
-          await questions.getByRole('button', { name: texts.endDay.next, exact: true }).click({ timeout: 1000 });
-          await expect(title).toBeHidden({ timeout: 300 });
-        }).toPass();
-      }
-      await questions.getByRole('button', { name: texts.common.close }).click();
-
       await openPage(page, 'tasks', texts);
       await page.getByRole('listitem').filter({ hasText: 'Coffee 7' }).getByRole('button', { expanded: false }).click();
       await expect(page.getByText(texts.tasks.notDone, { exact: true })).toBeVisible();
@@ -110,6 +80,35 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
         const dialog = await openAdd(page, way, texts);
         await expectOwnLanguageThatFits(page, code);
         await dialog.getByRole('button', { name: texts.common.close }).click();
+      }
+    });
+
+    test(`${code}: fokuspassen och kvällens frågor är på samma språk och får plats`, async ({ page }) => {
+      // The evening questions depend on the time. The made-up events, which are in Swedish, are on other days.
+      await page.clock.install({ time: new Date('2027-05-10T20:00:00') });
+      await login(page, uniqueUser(`dialog-${code}`), texts);
+      await addTask(page, 'Coffee 7', texts);
+      const dialog = page.getByRole('dialog');
+      const press = async (name) => {
+        await page.clock.runFor(1000); // a click right after a change is taken as a double click
+        await dialog.getByRole('button', { name, exact: true }).click();
+      };
+
+      await page.getByRole('main').getByRole('button', { name: texts.focus.start, exact: true }).click();
+      for (const [phase, next] of [['ready', 'start'], ['work', 'pause'], ['paused', 'finish'], ['rest', null]]) {
+        await expect(dialog.getByText(texts.focus.hint[phase])).toBeVisible();
+        await expectOwnLanguageThatFits(page, code);
+        if (next) await press(texts.focus[next]);
+      }
+      await press(texts.common.close);
+
+      await openPage(page, 'more', texts);
+      await page.getByRole('main').getByRole('button', { name: texts.endDay.open }).click();
+      for (const name of ['score', 'mood', 'memory', 'tomorrow']) {
+        await expect(dialog.getByRole('heading', { name: texts.endDay[name].title })).toBeVisible();
+        await expectOwnLanguageThatFits(page, code);
+        if (name === 'mood') expect(await brokenWords(page, dialog.locator('[aria-pressed] span'))).toEqual([]);
+        if (name !== 'tomorrow') await press(texts.endDay.next);
       }
     });
   });

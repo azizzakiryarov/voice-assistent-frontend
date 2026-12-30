@@ -21,6 +21,5 @@ export function useTaskChoice({ tasks, today, day }) {
       if (chosen.includes(id)) setPicked(chosen.filter(other => other !== id));
       else if (!isFull) setPicked([...chosen, id]);
     },
-    reset: () => setPicked(null),
   };
 }

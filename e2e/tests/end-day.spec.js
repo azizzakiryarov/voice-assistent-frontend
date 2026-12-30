@@ -95,9 +95,13 @@ test('det man har skrivit finns kvar när svaret inte går att spara eller fråg
   await page.keyboard.press('Escape');
   await expect(dialog(page)).toBeHidden();
   await page.unroute(REVIEW_API);
+  await page.clock.fastForward('12:00:00'); // the next morning
+  await openPage(page, 'more');
   await page.getByRole('main').getByRole('button', { name: endDay.open }).click();
+  await expect(dialog(page)).toContainText('måndag 15 mars');
   await expect(dialog(page).getByRole('textbox')).toHaveValue('Lunch med Sara');
-  await press(page, 'Nästa', 'tomorrow');
+  await press(page, 'Nästa');
+  await expect(dialog(page).getByRole('heading', { name: 'Vad är viktigast i dag?' })).toBeVisible();
   await button(page, endDay.back).click();
   await expect(dialog(page).getByRole('textbox')).toHaveValue('Lunch med Sara');
 });
@@ -145,4 +149,84 @@ test('knappen kommer på eftermiddagen, och efter midnatt gäller frågorna dage
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/tisdag 16 mars/i);
   await openButton.click();
   await expect(dialog(page)).toContainText('måndag 15 mars');
+  await press(page, 'Nästa', 'mood');
+  await press(page, 'Nästa', 'memory');
+  await press(page, 'Nästa');
+  await expect(dialog(page).getByRole('heading', { name: 'Vad är viktigast i dag?' })).toBeVisible();
+  await expect(dialog(page)).toContainText('tisdag 16 mars');
+});
+
+test('frågor som har stått öppna i flera dagar planerar inte en dag som har varit', async ({ page }) => {
+  await start(page, ['Skriv klart offerten']);
+  await open(page);
+  await press(page, 'Nästa', 'mood');
+  await press(page, 'Nästa', 'memory');
+  await press(page, 'Nästa', 'tomorrow');
+  await task(page, 'Skriv klart offerten').click();
+  await page.clock.fastForward(60 * 60 * 60 * 1000);
+  await expect(dialog(page)).toContainText('torsdag 18 mars');
+  await press(page, 'Klart');
+  await expect(page.getByRole('region', { name: 'Skriv klart offerten' })).toContainText('Viktigast i dag');
+});
+
+test('svar från en annan enhet skrivs inte över', async ({ page, context }) => {
+  await start(page);
+  await open(page);
+  await button(page, 'Stäng').click();
+
+  const phone = await context.newPage();
+  await phone.goto('/');
+  await open(phone);
+  await press(phone, 'Nästa', 'mood');
+  await button(phone, 'Bra').click();
+  await press(phone, 'Nästa', 'memory');
+
+  await open(page);
+  await dialog(phone).getByRole('textbox').fill('Skrivet på mobilen');
+  await press(phone, 'Klart');
+  await expect(dialog(phone)).toBeHidden();
+  await button(page, '4').click();
+  await press(page, 'Nästa', 'mood');
+  await expect(button(page, 'Bra')).toHaveAttribute('aria-pressed', 'true');
+  await press(page, 'Nästa', 'memory');
+  await expect(dialog(page).getByRole('textbox')).toHaveValue('Skrivet på mobilen');
+});
+
+test('en text som ångras försvinner även när svaret från servern kom bort', async ({ page }) => {
+  await start(page);
+  await open(page);
+  await press(page, 'Nästa', 'mood');
+  await press(page, 'Nästa', 'memory');
+  await dialog(page).getByRole('textbox').fill('Något privat');
+  await page.route(REVIEW_API, async route => {
+    await route.fetch();
+    await route.abort();
+  });
+  await press(page, 'Klart');
+  await expect(page.getByText(endDay.notSaved)).toBeVisible({ timeout: 15000 });
+  await page.unroute(REVIEW_API);
+  await press(page, 'Hoppa över');
+  await expect(dialog(page)).toBeHidden();
+
+  await open(page);
+  await press(page, 'Nästa', 'mood');
+  await press(page, 'Nästa', 'memory');
+  await expect(dialog(page).getByRole('textbox')).toHaveValue('');
+});
+
+test('frågorna går inte att stänga mitt i att ett svar sparas', async ({ page }) => {
+  await start(page);
+  await open(page);
+  await button(page, '3').click();
+  let answer;
+  await page.route(REVIEW_API, async route => {
+    await new Promise(resolve => { answer = resolve; });
+    await route.continue();
+  }, { times: 1 });
+  await press(page, 'Nästa');
+  await expect(button(page, 'Sparar...')).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(question(page, 'score')).toBeVisible();
+  answer();
+  await expect(question(page, 'mood')).toBeVisible();
 });

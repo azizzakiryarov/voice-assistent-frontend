@@ -1,9 +1,11 @@
+import { useEffect, useRef } from 'react';
 import { Check, Play, X } from 'lucide-react';
 import { LENGTHS } from '../focus';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useFullScreen } from '../useFullScreen';
 import { taskTitle } from './TaskList/taskText';
 
+const TOO_SOON_MS = 500;
 const BUTTON = 'flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-lg font-semibold transition-colors '
   + 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 const FILLED = `${BUTTON} bg-white text-zinc-950 hover:bg-zinc-100`;
@@ -16,6 +18,16 @@ export function FocusDialog({ session, task, onDone }) {
   const { phase } = focus;
   const isRest = phase === 'rest';
   const dialog = useFullScreen({ view: phase, onEscape: session.hide });
+  const changedAt = useRef(-Infinity);
+
+  useEffect(() => {
+    changedAt.current = performance.now();
+  }, [phase]);
+
+  // The time can run out just as the person clicks, and the click would then land on a button that has just come.
+  const ignoreTooSoon = (event) => {
+    if (performance.now() - changedAt.current < TOO_SOON_MS) event.stopPropagation();
+  };
 
   return (
     <div
@@ -62,6 +74,7 @@ export function FocusDialog({ session, task, onDone }) {
         )}
 
         <div
+          onClickCapture={ignoreTooSoon}
           onKeyDown={event => event.repeat && event.preventDefault()}
           className="flex flex-wrap gap-3"
         >

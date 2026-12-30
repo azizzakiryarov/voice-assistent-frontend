@@ -12,7 +12,7 @@ import { TasksPage } from './pages/TasksPage';
 import { TodayPage } from './pages/TodayPage';
 import { WORK } from './areas';
 import { createChangeQueue } from './changeQueue';
-import { addDays, dayToEnd } from './dates';
+import { dayToEnd } from './dates';
 import { isRunning } from './focus';
 import { withChosen } from './tasks';
 import { useFocus } from './useFocus';
@@ -44,6 +44,7 @@ function App() {
   const [isAdding, setIsAdding] = useState(false);
   const [endingDay, setEndingDay] = useState(null); // the day whose questions are begun
   const [isEndingDay, setIsEndingDay] = useState(false); // the questions are on the screen
+  const [hasUnsavedAnswers, setHasUnsavedAnswers] = useState(false);
   const [tasks, setTasks] = useState(null); // null until the first list has arrived
   const [notifications, setNotifications] = useState([]);
   const [calendarVersion, setCalendarVersion] = useState(0); // goes up when something was added to the calendar
@@ -237,13 +238,14 @@ function App() {
   };
 
   const openEndDay = () => {
-    setEndingDay(dayToEnd());
+    // An answer that could not be saved yesterday still belongs to yesterday.
+    if (!hasUnsavedAnswers) setEndingDay(dayToEnd());
     setIsEndingDay(true);
   };
 
-  // todoIds are the most important tasks for the day after, or null if that choice is not changed.
-  const finishDay = async (todoIds) => {
-    if (todoIds && !(await handleChoose(addDays(endingDay, 1), todoIds, t('endDay.finished')))) return false;
+  // todoIds are the most important tasks for the next day, or null if that choice is not changed.
+  const finishDay = async (nextDay, todoIds) => {
+    if (todoIds && !(await handleChoose(nextDay, todoIds, t('endDay.finished')))) return false;
     if (!todoIds) addNotification(t('endDay.finished'), 'success');
     setIsEndingDay(false);
     setEndingDay(null);
@@ -303,6 +305,7 @@ function App() {
           tasks={tasks}
           onFinish={finishDay}
           onClose={() => setIsEndingDay(false)}
+          onUnsavedChange={setHasUnsavedAnswers}
           addNotification={addNotification}
         />
       )}
