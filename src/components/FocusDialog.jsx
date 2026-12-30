@@ -1,26 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Check, Play, X } from 'lucide-react';
 import { LENGTHS } from '../focus';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useFullScreen } from '../useFullScreen';
 import { taskTitle } from './TaskList/taskText';
 
-const DOUBLE_CLICK_MS = 500;
-const SAME_SPOT_PX = 10;
+const TOO_SOON_MS = 500;
 const BUTTON = 'flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-lg font-semibold transition-colors '
   + 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 const FILLED = `${BUTTON} bg-white text-zinc-950 hover:bg-zinc-100`;
 const OUTLINED = `${BUTTON} ring-2 ring-inset ring-white hover:bg-black/20`;
-
-// When the dialog closes, the second click of a double click would land on the page behind it.
-function ignoreClicksAt({ x, y }) {
-  const ignore = (event) => {
-    if (Math.hypot(event.clientX - x, event.clientY - y) > SAME_SPOT_PX) return;
-    event.preventDefault();
-    event.stopPropagation();
-  };
-  document.addEventListener('click', ignore, true);
-  setTimeout(() => document.removeEventListener('click', ignore, true), DOUBLE_CLICK_MS);
-}
 
 // One task and one clock over the whole screen.
 export function FocusDialog({ session, task, onDone }) {
@@ -28,38 +17,17 @@ export function FocusDialog({ session, task, onDone }) {
   const { focus, left } = session;
   const { phase } = focus;
   const isRest = phase === 'rest';
-  const dialog = useRef(null);
-  const [opener] = useState(() => document.activeElement); // before the dialog takes the focus
-  const lastChange = useRef(-Infinity);
-  const lastClick = useRef(null);
-  const hide = useRef(session.hide);
+  const dialog = useFullScreen({ view: phase, onEscape: session.hide });
+  const changedAt = useRef(-Infinity);
 
   useEffect(() => {
-    hide.current = session.hide;
-  });
-
-  // The buttons are replaced when something happens, so the focus would be lost, and a double click
-  // on "the session is finished" would land on "the task is done".
-  useEffect(() => {
-    dialog.current.focus();
-    lastChange.current = performance.now();
+    changedAt.current = performance.now();
   }, [phase]);
 
-  const ignoreDoubleClicks = (event) => {
-    if (event.timeStamp - lastChange.current < DOUBLE_CLICK_MS) event.stopPropagation();
+  // The time can run out just as the person clicks, and the click would then land on a button that has just come.
+  const ignoreTooSoon = (event) => {
+    if (performance.now() - changedAt.current < TOO_SOON_MS) event.stopPropagation();
   };
-
-  useEffect(() => {
-    const hideOnEscape = (event) => event.key === 'Escape' && hide.current();
-    document.addEventListener('keydown', hideOnEscape);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', hideOnEscape);
-      document.body.style.overflow = '';
-      opener?.focus?.();
-      if (lastClick.current && performance.now() - lastClick.current.time < DOUBLE_CLICK_MS) ignoreClicksAt(lastClick.current);
-    };
-  }, [opener]);
 
   return (
     <div
@@ -69,7 +37,6 @@ export function FocusDialog({ session, task, onDone }) {
       aria-labelledby="focus-title"
       aria-describedby="focus-hint"
       tabIndex={-1}
-      onClickCapture={event => { lastClick.current = { x: event.clientX, y: event.clientY, time: performance.now() }; }}
       className={`fixed inset-0 z-30 flex flex-col overflow-y-auto p-5 text-white outline-none ${isRest ? 'bg-rest' : 'bg-accent'}`}
     >
       <button
@@ -107,7 +74,7 @@ export function FocusDialog({ session, task, onDone }) {
         )}
 
         <div
-          onClickCapture={ignoreDoubleClicks}
+          onClickCapture={ignoreTooSoon}
           onKeyDown={event => event.repeat && event.preventDefault()}
           className="flex flex-wrap gap-3"
         >

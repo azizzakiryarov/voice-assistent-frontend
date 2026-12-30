@@ -228,6 +228,15 @@ export const choosePriorities = async (day, todoIds) => {
   });
 };
 
+// How the day went: { score, mood, memory }, where null is not answered.
+export const fetchDayReview = async (day) => {
+  return axiosRetry(async () => (await apiClient.get(`/days/${day}/review`)).data);
+};
+
+export const saveDayReview = async (day, answers) => {
+  return axiosRetry(async () => (await apiClient.put(`/days/${day}/review`, answers)).data);
+};
+
 // Every Google calendar and what is in them, from one day to another. Both days are included.
 export const fetchCalendar = async (from, to) => {
   return axiosRetry(async () => {

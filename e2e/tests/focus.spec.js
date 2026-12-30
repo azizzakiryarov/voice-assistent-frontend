@@ -190,6 +190,17 @@ test('ett pausat pass går att hitta när uppgiften inte längre är för i dag'
   await expect(button(page, 'Fortsätt')).toBeVisible();
 });
 
+test('ett klick precis när tiden tar slut bockar inte av uppgiften', async ({ page }) => {
+  await startSession(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 31 * 60000));
+  await expect(focus(page).getByRole('heading')).toHaveText('Ta en paus');
+  await button(page, 'Uppgiften är klar').click();
+  await expect(focus(page).getByRole('heading')).toHaveText('Ta en paus');
+  await page.clock.runFor(1000);
+  await button(page, 'Uppgiften är klar').click();
+  await expect(focus(page)).toBeHidden();
+});
+
 test('ett dubbelklick på Uppgiften är klar träffar inget bakom', async ({ page }) => {
   await startSession(page);
   await button(page, 'Passet är klart').click();

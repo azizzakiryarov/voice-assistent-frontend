@@ -105,6 +105,39 @@
     "count_other": "{{count}} fokuspass",
     "notSaved": "Passet är inte sparat än. Appen försöker igen."
   },
+  "endDay": {
+    "open": "Avsluta dagen",
+    "step": "Fråga {{step}} av {{count}}",
+    "next": "Nästa",
+    "back": "Tillbaka",
+    "skip": "Hoppa över",
+    "finish": "Klart",
+    "finished": "Klart. Vila gott.",
+    "loading": "Hämtar dina svar...",
+    "notLoaded": "Dina svar kunde inte hämtas.",
+    "notSaved": "Svaret är inte sparat",
+    "score": {
+      "title": "Hur gick dagen?",
+      "lowest": "Tungt",
+      "highest": "Mycket bra"
+    },
+    "mood": {
+      "title": "Hur mår du?",
+      "1": "Dåligt",
+      "2": "Lågt",
+      "3": "Okej",
+      "4": "Bra",
+      "5": "Toppen"
+    },
+    "memory": {
+      "title": "Vad vill du minnas från i dag?",
+      "hint": "Några ord räcker."
+    },
+    "tomorrow": {
+      "title": "Vad är viktigast i morgon?",
+      "moves": "Uppgifter från andra dagar flyttas till i morgon."
+    }
+  },
   "calendar": {
     "week": "Vecka {{number}}",
     "previous": "Föregående vecka",
@@ -172,6 +205,7 @@
     }
   },
   "more": {
+    "day": "Dagen",
     "google": "Google",
     "account": "Konto"
   },

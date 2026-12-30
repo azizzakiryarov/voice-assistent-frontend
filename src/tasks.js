@@ -26,6 +26,18 @@ export const chosenTasks = (tasks, day) => tasks
   .filter(task => task.dueDate === day && task.priority)
   .sort(byPriority);
 
+// What the person can choose from for a day, as [title, tasks]. A done task that is chosen can be taken away.
+export function tasksToChooseFrom(tasks, today, day) {
+  const groups = groupTasks(tasks, today);
+  const chosenAndDone = chosenTasks(groups.done, day);
+  return [
+    ['nav.today', [...groups.today, ...(day === today ? chosenAndDone : [])]],
+    ['tasks.groups.overdue', groups.overdue],
+    ['tasks.groups.tomorrow', [...groups.tomorrow, ...(day === today ? [] : chosenAndDone)]],
+    ['tasks.groups.later', groups.later],
+  ].filter(([, group]) => group.length > 0);
+}
+
 // The list after a new choice for the day. Tasks that are no longer chosen stay on the day without a priority.
 export const withChosen = (tasks, chosen, day) => tasks.map(task => (
   chosen.find(({ id }) => id === task.id) ?? (task.dueDate === day ? { ...task, priority: null } : task)

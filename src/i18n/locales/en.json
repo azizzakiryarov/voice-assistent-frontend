@@ -105,6 +105,39 @@
     "count_other": "{{count}} focus sessions",
     "notSaved": "The session is not saved yet. The app will try again."
   },
+  "endDay": {
+    "open": "End the day",
+    "step": "Question {{step}} of {{count}}",
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip",
+    "finish": "Done",
+    "finished": "All done. Rest well.",
+    "loading": "Getting your answers...",
+    "notLoaded": "Your answers could not be loaded.",
+    "notSaved": "The answer is not saved",
+    "score": {
+      "title": "How did the day go?",
+      "lowest": "Hard",
+      "highest": "Very well"
+    },
+    "mood": {
+      "title": "How do you feel?",
+      "1": "Bad",
+      "2": "Low",
+      "3": "Okay",
+      "4": "Good",
+      "5": "Great"
+    },
+    "memory": {
+      "title": "What do you want to remember from today?",
+      "hint": "A few words are enough."
+    },
+    "tomorrow": {
+      "title": "What matters most tomorrow?",
+      "moves": "Tasks from other days are moved to tomorrow."
+    }
+  },
   "calendar": {
     "week": "Week {{number}}",
     "previous": "Previous week",
@@ -172,6 +205,7 @@
     }
   },
   "more": {
+    "day": "Day",
     "google": "Google",
     "account": "Account"
   },

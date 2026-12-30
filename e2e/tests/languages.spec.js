@@ -30,6 +30,15 @@ const overflow = (page) => page.evaluate(() => Math.max(
     .map(element => element.scrollWidth - element.clientWidth)
 ));
 
+// Words that are cut in two on a narrow phone because they don't fit on a line.
+async function brokenWords(page, labels) {
+  await page.setViewportSize({ width: 360, height: 800 });
+  return labels.evaluateAll(elements => elements.filter(element => {
+    const lines = Math.round(element.offsetHeight / parseFloat(getComputedStyle(element).lineHeight));
+    return lines > element.textContent.split(/\s+/).length;
+  }).map(element => element.textContent));
+}
+
 async function expectOwnLanguageThatFits(page, code) {
   expect(await textsFromOtherLanguages(page, code)).toEqual([]);
   for (const width of [360, 768, 1280]) {
@@ -57,21 +66,6 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
       await expectOwnLanguageThatFits(page, code);
       await page.getByRole('button', { name: texts.common.save, exact: true }).click();
       await expect(page.getByText(texts.today.mostImportant, { exact: true })).toBeVisible();
-
-      await page.getByRole('main').getByRole('button', { name: texts.focus.start, exact: true }).click();
-      const focus = page.getByRole('dialog');
-      for (const [phase, next] of [['ready', 'start'], ['work', 'pause'], ['paused', 'finish'], ['rest', null]]) {
-        const hint = focus.getByText(texts.focus.hint[phase]);
-        await expect(hint).toBeVisible();
-        await expectOwnLanguageThatFits(page, code);
-        // A click right after a change is taken as a double click.
-        if (next) await expect(async () => {
-          await focus.getByRole('button', { name: texts.focus[next], exact: true }).click({ timeout: 1000 });
-          await expect(hint).toBeHidden({ timeout: 300 });
-        }).toPass();
-      }
-      await focus.getByRole('button', { name: texts.common.close }).click();
-
       await openPage(page, 'tasks', texts);
       await page.getByRole('listitem').filter({ hasText: 'Coffee 7' }).getByRole('button', { expanded: false }).click();
       await expect(page.getByText(texts.tasks.notDone, { exact: true })).toBeVisible();
@@ -86,6 +80,35 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
         const dialog = await openAdd(page, way, texts);
         await expectOwnLanguageThatFits(page, code);
         await dialog.getByRole('button', { name: texts.common.close }).click();
+      }
+    });
+
+    test(`${code}: fokuspassen och kvällens frågor är på samma språk och får plats`, async ({ page }) => {
+      // The evening questions depend on the time. The made-up events, which are in Swedish, are on other days.
+      await page.clock.install({ time: new Date('2027-05-10T20:00:00') });
+      await login(page, uniqueUser(`dialog-${code}`), texts);
+      await addTask(page, 'Coffee 7', texts);
+      const dialog = page.getByRole('dialog');
+      const press = async (name) => {
+        await page.clock.runFor(1000); // a click right after a change is taken as a double click
+        await dialog.getByRole('button', { name, exact: true }).click();
+      };
+
+      await page.getByRole('main').getByRole('button', { name: texts.focus.start, exact: true }).click();
+      for (const [phase, next] of [['ready', 'start'], ['work', 'pause'], ['paused', 'finish'], ['rest', null]]) {
+        await expect(dialog.getByText(texts.focus.hint[phase])).toBeVisible();
+        await expectOwnLanguageThatFits(page, code);
+        if (next) await press(texts.focus[next]);
+      }
+      await press(texts.common.close);
+
+      await openPage(page, 'more', texts);
+      await page.getByRole('main').getByRole('button', { name: texts.endDay.open }).click();
+      for (const name of ['score', 'mood', 'memory', 'tomorrow']) {
+        await expect(dialog.getByRole('heading', { name: texts.endDay[name].title })).toBeVisible();
+        await expectOwnLanguageThatFits(page, code);
+        if (name === 'mood') expect(await brokenWords(page, dialog.locator('[aria-pressed] span'))).toEqual([]);
+        if (name !== 'tomorrow') await press(texts.endDay.next);
       }
     });
   });
