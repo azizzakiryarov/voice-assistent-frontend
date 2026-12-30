@@ -237,6 +237,7 @@ function App() {
     }
   };
 
+  const startDay = () => flows.showNext('startDay', today);
   const endDay = () => flows.showNext('endDay', dayToEnd());
 
   // todoIds are the most important tasks for target, or null if that choice is not changed.
@@ -275,6 +276,8 @@ function App() {
               tasks={tasks}
               taskActions={taskActions}
               onChoose={todoIds => handleChoose(DAY, today, todoIds, t('choose.saved'))}
+              isAnswering={isAnswering}
+              onStartDay={startDay}
               onEndDay={endDay}
               calendarVersion={calendarVersion}
               session={session}
@@ -299,6 +302,7 @@ function App() {
               user={currentUser}
               syncStatus={syncStatus}
               canAnswer={Boolean(tasks)}
+              onStartDay={startDay}
               onEndDay={endDay}
               onPlanWeek={() => flows.showNext('planWeek', weekToPlan(today, locale))}
               onEndWeek={() => flows.showNext('endWeek', weekToEnd(today, locale))}

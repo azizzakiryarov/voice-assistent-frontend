@@ -1,31 +1,18 @@
-import { useEffect, useState } from 'react';
 import { CalendarCheck, CheckCircle2, Circle, History } from 'lucide-react';
-import { fetchWeekReview } from '../api';
 import { mondayOf, weekToEnd } from '../dates';
+import { WEEK } from '../flows';
 import { useLanguage } from '../i18n/LanguageContext';
 import { chosenForWeek } from '../tasks';
+import { useSavedAnswers } from '../useSavedAnswers';
 import { taskTitle } from './TaskList/taskText';
 
 const BUTTON = 'flex min-h-11 items-center gap-2 rounded-full bg-zinc-100 px-5 text-start font-medium transition-colors hover:bg-zinc-200';
 
-// What the person wants from the week and its most important tasks. isAnswering is true while questions
-// are on the screen: they can change the text.
+// What the person wants from the week and its most important tasks.
 export function WeekFocus({ monday, today, tasks, isAnswering, onPlan, onEnd }) {
   const { t, locale } = useLanguage();
-  const [review, setReview] = useState(null);
   const chosen = chosenForWeek(tasks, monday);
-  const intention = review?.monday === monday ? review.intention : null;
-
-  useEffect(() => {
-    if (isAnswering) return undefined;
-    let isCurrent = true;
-    fetchWeekReview(monday)
-      .then(({ intention: text }) => isCurrent && setReview({ monday, intention: text }))
-      .catch(error => console.error('Failed to load what the person wants from the week:', error));
-    return () => {
-      isCurrent = false;
-    };
-  }, [monday, isAnswering]);
+  const intention = useSavedAnswers(WEEK, monday, isAnswering)?.intention;
 
   return (
     <section className="mb-6 max-w-2xl" aria-labelledby={chosen.length > 0 || intention ? 'week-focus' : undefined}>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { isTimeToEndDay, today } from './dates';
+import { isMorning, isTimeToEndDay, today } from './dates';
 
 // The app can stay open overnight, so the clock is read every minute and when the app is shown again.
 function useClock(read) {
@@ -20,3 +20,4 @@ function useClock(read) {
 
 export const useToday = () => useClock(today);
 export const useIsTimeToEndDay = () => useClock(isTimeToEndDay);
+export const useIsMorning = () => useClock(isMorning);

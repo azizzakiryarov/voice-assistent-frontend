@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ListOrdered, Moon } from 'lucide-react';
+import { ListOrdered, Moon, Sun } from 'lucide-react';
 import { CalendarEvent } from '../components/CalendarEvent';
 import { CalendarStatus } from '../components/CalendarStatus';
 import { ChooseTasks } from '../components/ChooseTasks';
@@ -8,18 +8,25 @@ import { PageHeader } from '../components/PageHeader';
 import { SessionButton } from '../components/SessionButton';
 import { TaskSection } from '../components/TaskList/TaskSection';
 import { eventsOn } from '../calendar';
+import { DAY } from '../flows';
 import { useLanguage } from '../i18n/LanguageContext';
 import { chosenTasks, groupTasks } from '../tasks';
 import { useCalendar } from '../useCalendar';
-import { useIsTimeToEndDay } from '../useToday';
+import { useSavedAnswers } from '../useSavedAnswers';
+import { useIsMorning, useIsTimeToEndDay } from '../useToday';
 
 const GREY_BUTTON = 'flex min-h-12 items-center gap-2 rounded-full bg-zinc-100 px-6 text-start font-medium transition-colors hover:bg-zinc-200';
 
-export function TodayPage({ today, tasks, taskActions, onChoose, onEndDay, calendarVersion, session }) {
+export function TodayPage({
+  today, tasks, taskActions, onChoose, isAnswering, onStartDay, onEndDay, calendarVersion, session,
+}) {
   const { t, formatDate } = useLanguage();
   const calendar = useCalendar(today, today, calendarVersion);
   const [isChoosing, setIsChoosing] = useState(false);
+  const isMorning = useIsMorning();
   const isTimeToEndDay = useIsTimeToEndDay();
+  const answers = useSavedAnswers(DAY, today, isAnswering);
+  const isStarted = Boolean(answers?.gratitude || answers?.intention);
   const chooseButton = useRef(null);
   const wasChoosing = useRef(false);
 
@@ -50,6 +57,12 @@ export function TodayPage({ today, tasks, taskActions, onChoose, onEndDay, calen
       {/* On a phone the schedule comes before the longer lists. On a computer it has its own column. */}
       <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
         <div className="space-y-8">
+          {answers?.intention && (
+            <section aria-labelledby="intention" className="border-s-4 border-accent ps-4">
+              <h2 id="intention" className="text-zinc-600">{t('today.intention')}</h2>
+              <p dir="auto" className="whitespace-pre-line break-words text-xl font-medium">{answers.intention}</p>
+            </section>
+          )}
           {next && <NextTask task={next} isMostImportant={next === chosen[0]} onToggle={taskActions.onToggle} session={session} />}
           {isAllDone && (
             <section className="rounded-3xl bg-accent p-6 text-white">
@@ -79,6 +92,12 @@ export function TodayPage({ today, tasks, taskActions, onChoose, onEndDay, calen
               >
                 <ListOrdered className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
                 {t(chosen.length > 0 ? 'today.change' : 'today.choose')}
+              </button>
+            )}
+            {isMorning && answers && !isStarted && (
+              <button type="button" onClick={onStartDay} className={GREY_BUTTON}>
+                <Sun className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
+                {t('startDay.open')}
               </button>
             )}
             {isTimeToEndDay && !isAllDone && (

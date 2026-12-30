@@ -84,12 +84,14 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
     });
 
     test(`${code}: fokuspassen och frågorna om dagen och veckan är på samma språk och får plats`, async ({ page }) => {
-      // The evening questions depend on the time. The made-up events, which are in Swedish, are on other days.
-      await page.clock.install({ time: new Date('2027-05-10T20:00:00') });
+      // What is on the page depends on the time. The made-up events, which are in Swedish, are on other days.
+      await page.clock.install({ time: new Date('2027-05-10T09:00:00') });
       await login(page, uniqueUser(`dialog-${code}`), texts);
       await addTask(page, 'Coffee 7', texts);
       const dialog = page.getByRole('dialog');
 
+      await expect(page.getByRole('main').getByRole('button', { name: texts.startDay.open })).toBeVisible();
+      await expectOwnLanguageThatFits(page, code);
       await page.getByRole('main').getByRole('button', { name: texts.focus.start, exact: true }).click();
       for (const [phase, next] of [['ready', 'start'], ['work', 'pause'], ['paused', 'finish'], ['rest', null]]) {
         await expect(dialog.getByText(texts.focus.hint[phase])).toBeVisible();
@@ -99,7 +101,7 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
       await pressInDialog(page, texts.common.close);
 
       await openPage(page, 'more', texts);
-      const { habits, endDay, planWeek, endWeek, questions } = texts;
+      const { habits, startDay, endDay, planWeek, endWeek, questions } = texts;
       await page.getByRole('main').getByRole('link', { name: habits.title }).click();
       await expect(page.getByText(habits.empty)).toBeVisible();
       await page.getByRole('textbox', { name: habits.new }).fill('Coffee 9');
@@ -110,6 +112,7 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
       await openPage(page, 'more', texts);
 
       for (const [flow, titles] of [
+        [startDay, [startDay.gratitude, startDay.intention]],
         [endDay, [endDay.score.title, endDay.mood.title, endDay.habits, endDay.memory, endDay.tomorrow.title]],
         [planWeek, [planWeek.intention, planWeek.tasks.title]],
         // It is Monday. Most look back on last week then, but where the week begins on a Saturday it is this one.
@@ -118,7 +121,7 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
         await page.getByRole('main').getByRole('button', { name: flow.open }).click();
         for (const [index, title] of titles.entries()) {
           await expect(dialog.getByRole('heading', { name: title })).toBeVisible();
-          if (flow === planWeek && index === 0) await dialog.getByRole('textbox').fill('Coffee 8');
+          if ([startDay, planWeek].includes(flow) && title === flow.intention) await dialog.getByRole('textbox').fill('Coffee 8');
           if (flow === planWeek && index === 1) await dialog.getByRole('button', { name: 'Coffee 7' }).click();
           await expectOwnLanguageThatFits(page, code);
           if (title === endDay.mood.title) {
@@ -129,6 +132,9 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
         await expect(dialog).toBeHidden();
       }
 
+      await openPage(page, 'today', texts);
+      await expect(page.getByRole('region', { name: texts.today.intention })).toContainText('Coffee 8');
+      await expectOwnLanguageThatFits(page, code);
       await openPage(page, 'calendar', texts);
       await expect(page.getByRole('region', { name: texts.week.title })).toContainText('Coffee 8');
       await expectOwnLanguageThatFits(page, code);

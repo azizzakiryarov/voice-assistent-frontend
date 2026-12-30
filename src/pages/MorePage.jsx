@@ -1,4 +1,4 @@
-import { CalendarCheck, ChevronRight, History, LogOut, Moon, Repeat } from 'lucide-react';
+import { CalendarCheck, ChevronRight, History, LogOut, Moon, Repeat, Sun } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -31,7 +31,7 @@ function Row({ icon, name, href, onOpen }) {
 }
 
 // canAnswer is false until the tasks have arrived: the questions end with choosing among them.
-export function MorePage({ user, syncStatus, canAnswer, onEndDay, onPlanWeek, onEndWeek, onLogout }) {
+export function MorePage({ user, syncStatus, canAnswer, onStartDay, onEndDay, onPlanWeek, onEndWeek, onLogout }) {
   const { t } = useLanguage();
 
   return (
@@ -40,6 +40,7 @@ export function MorePage({ user, syncStatus, canAnswer, onEndDay, onPlanWeek, on
       <div className="max-w-2xl space-y-8">
         <section>
           <h2 className="text-zinc-600">{t('more.day')}</h2>
+          {canAnswer && <Row icon={Sun} name={t('startDay.open')} onOpen={onStartDay} />}
           {canAnswer && <Row icon={Moon} name={t('endDay.open')} onOpen={onEndDay} />}
           <Row icon={Repeat} name={t('habits.title')} href="#habits" />
         </section>
