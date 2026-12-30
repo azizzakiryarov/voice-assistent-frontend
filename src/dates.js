@@ -21,6 +21,7 @@ export const addDays = (day, count) => {
 const EVENING_STARTS = 14;
 const NIGHT_ENDS = 4;
 export const isTimeToEndDay = (now = new Date()) => now.getHours() >= EVENING_STARTS || now.getHours() < NIGHT_ENDS;
+export const isMorning = (now = new Date()) => !isTimeToEndDay(now);
 export const dayToEnd = (now = new Date()) => (now.getHours() < NIGHT_ENDS ? addDays(toDay(now), -1) : toDay(now));
 
 // 1 is Monday and 7 is Sunday. Firefox does not know the first day of the week, so it gets Monday.

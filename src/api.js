@@ -260,7 +260,7 @@ export const saveHabitDay = async (id, day, isDone) => {
   await axiosRetry(() => (isDone ? apiClient.put(url) : apiClient.delete(url)));
 };
 
-// How the day went: { score, mood, memory }, where null is not answered.
+// The answers about a day: { gratitude, intention, score, mood, memory }, where null is not answered.
 export const fetchDayReview = async (day) => {
   return axiosRetry(async () => (await apiClient.get(`/days/${day}/review`)).data);
 };

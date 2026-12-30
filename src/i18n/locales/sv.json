@@ -68,7 +68,8 @@
     "allDoneHint": "Bra jobbat. Resten kan vänta.",
     "choose": "Välj dagens viktigaste",
     "change": "Ändra dagens viktigaste",
-    "schedule": "Schema"
+    "schedule": "Schema",
+    "intention": "Dagens avsikt"
   },
   "choose": {
     "title": "Vad är viktigast i dag?",
@@ -115,6 +116,12 @@
     "notLoaded": "Dina svar kunde inte hämtas.",
     "notSaved": "Svaret är inte sparat",
     "short": "Några ord räcker."
+  },
+  "startDay": {
+    "open": "Börja dagen",
+    "finished": "Klart. Ha en bra dag.",
+    "gratitude": "Vad är du tacksam för i dag?",
+    "intention": "Vad är viktigt för dig i dag?"
   },
   "endDay": {
     "open": "Avsluta dagen",

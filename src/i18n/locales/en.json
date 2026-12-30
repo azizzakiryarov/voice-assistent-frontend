@@ -68,7 +68,8 @@
     "allDoneHint": "Well done. The rest can wait.",
     "choose": "Choose what matters most",
     "change": "Change what matters most",
-    "schedule": "Schedule"
+    "schedule": "Schedule",
+    "intention": "Your intention for today"
   },
   "choose": {
     "title": "What matters most today?",
@@ -115,6 +116,12 @@
     "notLoaded": "Your answers could not be loaded.",
     "notSaved": "The answer is not saved",
     "short": "A few words are enough."
+  },
+  "startDay": {
+    "open": "Start the day",
+    "finished": "All done. Have a good day.",
+    "gratitude": "What are you grateful for today?",
+    "intention": "What matters to you today?"
   },
   "endDay": {
     "open": "End the day",

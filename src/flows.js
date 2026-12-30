@@ -25,6 +25,16 @@ export const WEEK = {
 // that comes daysAhead after the one the questions are about. If it has begun before the person gets that
 // far, titleNow and movesNow are used.
 export const FLOWS = {
+  startDay: {
+    scope: DAY,
+    title: 'startDay.open',
+    finished: 'startDay.finished',
+    daysAhead: 0,
+    questions: [
+      { type: 'text', name: 'gratitude', title: 'startDay.gratitude' },
+      { type: 'text', name: 'intention', title: 'startDay.intention' },
+    ],
+  },
   endDay: {
     scope: DAY,
     title: 'endDay.open',
