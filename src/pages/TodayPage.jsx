@@ -5,6 +5,7 @@ import { CalendarStatus } from '../components/CalendarStatus';
 import { ChooseTasks } from '../components/ChooseTasks';
 import { NextTask } from '../components/NextTask';
 import { PageHeader } from '../components/PageHeader';
+import { SessionButton } from '../components/SessionButton';
 import { TaskSection } from '../components/TaskList/TaskSection';
 import { eventsOn } from '../calendar';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -52,6 +53,8 @@ export function TodayPage({ today, tasks, taskActions, onChoose, calendarVersion
             </section>
           )}
           {total === 0 && <p className="text-lg text-zinc-600">{t('today.empty')}</p>}
+          {/* The session can be about a task that is not for today any more. */}
+          {!next && session.focus && <SessionButton session={session} className="bg-accent text-white hover:bg-accent-dark" />}
 
           {hasOpenTasks && (
             <button

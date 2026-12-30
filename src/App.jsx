@@ -80,7 +80,7 @@ function App() {
   };
 
   const session = useFocus({
-    isSignedIn,
+    tasks,
     saveSession: async (finished) => {
       const { todoId, focusSessions } = await changes.save(finished.todoId, () => saveFocusSession(finished));
       setTasks(prev => prev && prev.map(task => (task.id === todoId ? { ...task, focusSessions } : task)));
@@ -88,14 +88,7 @@ function App() {
     onSaveFailed: () => addNotification(t('focus.notSaved'), 'error'),
   });
 
-  const focusTodoId = session.focus?.todoId;
-  const focusTask = tasks?.find(task => task.id === focusTodoId);
-
-  useEffect(() => {
-    // The task can have been removed on another device.
-    if (tasks && focusTodoId && !focusTask) session.cancel();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, focusTodoId, focusTask]);
+  const focusTask = tasks?.find(task => task.id === session.focus?.todoId);
 
   const clock = isRunning(session.focus) ? formatClock(session.left) : null;
   useEffect(() => {
@@ -127,7 +120,9 @@ function App() {
     const load = ++lastLoad.current;
     try {
       const loaded = await changes.read(fetchTodos);
-      if (load === lastLoad.current) setTasks(loaded);
+      if (load !== lastLoad.current) return;
+      setTasks(loaded);
+      session.keepOnlyFor(loaded);
     } catch (error) {
       console.error('Failed to load todos:', error);
       setTasks(prev => prev ?? []);
@@ -150,7 +145,7 @@ function App() {
     setCurrentUser({ authenticated: false });
     setTasks(null);
     setSyncStatus(null);
-    session.forget();
+    session.cancel();
     window.location.hash = '';
   };
 
@@ -193,9 +188,9 @@ function App() {
   const handleDelete = async (id) => {
     const description = tasks.find(task => task.id === id)?.description || '';
     try {
-      session.endFor(id, false);
       setTasks(prev => prev.filter(task => task.id !== id));
       await changes.save(id, () => deleteTodo(id));
+      session.endFor(id, false);
       const title = description.length > MAX_TITLE_LENGTH ? `${description.slice(0, MAX_TITLE_LENGTH)}...` : description;
       addNotification(t('tasks.removed', { title }), 'info');
     } catch (error) {
