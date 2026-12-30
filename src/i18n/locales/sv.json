@@ -105,17 +105,20 @@
     "count_other": "{{count}} fokuspass",
     "notSaved": "Passet är inte sparat än. Appen försöker igen."
   },
-  "endDay": {
-    "open": "Avsluta dagen",
+  "questions": {
     "step": "Fråga {{step}} av {{count}}",
     "next": "Nästa",
     "back": "Tillbaka",
     "skip": "Hoppa över",
     "finish": "Klart",
-    "finished": "Klart. Vila gott.",
     "loading": "Hämtar dina svar...",
     "notLoaded": "Dina svar kunde inte hämtas.",
     "notSaved": "Svaret är inte sparat",
+    "short": "Några ord räcker."
+  },
+  "endDay": {
+    "open": "Avsluta dagen",
+    "finished": "Klart. Vila gott.",
     "score": {
       "title": "Hur gick dagen?",
       "lowest": "Tungt",
@@ -129,13 +132,34 @@
       "4": "Bra",
       "5": "Toppen"
     },
-    "memory": {
-      "title": "Vad vill du minnas från i dag?",
-      "hint": "Några ord räcker."
-    },
+    "memory": "Vad vill du minnas från i dag?",
     "tomorrow": {
       "title": "Vad är viktigast i morgon?",
       "moves": "Uppgifter från andra dagar flyttas till i morgon."
+    }
+  },
+  "week": {
+    "title": "Veckans viktigaste"
+  },
+  "planWeek": {
+    "open": "Planera veckan",
+    "finished": "Klart. Veckan är planerad.",
+    "intention": "Vad vill du med veckan?",
+    "tasks": {
+      "title": "Vilka fem uppgifter är viktigast?",
+      "hint": "Välj högst fem. Blir bara de här klara är du ändå nöjd.",
+      "moves": "Uppgifter som är valda för en annan vecka flyttas till den här."
+    }
+  },
+  "endWeek": {
+    "open": "Se tillbaka på veckan",
+    "finished": "Klart. Bra jobbat.",
+    "wins": "Vad gick bra i veckan?",
+    "lessons": "Vad lärde du dig?",
+    "tasks": {
+      "title": "Vad ska följa med till nästa vecka?",
+      "titleNow": "Vad ska följa med till den här veckan?",
+      "hint": "Välj högst fem. Resten ligger kvar under Uppgifter."
     }
   },
   "calendar": {
@@ -206,6 +230,7 @@
   },
   "more": {
     "day": "Dagen",
+    "week": "Veckan",
     "google": "Google",
     "account": "Konto"
   },

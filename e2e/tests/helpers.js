@@ -75,3 +75,12 @@ function safeJson(body) {
     return body;
   }
 }
+
+export const dialog = (page) => page.getByRole('dialog');
+export const dialogButton = (page, name) => dialog(page).getByRole('button', { name, exact: true });
+
+// For tests with page.clock. Two clicks on the same spot right after each other are taken as a double click.
+export async function pressInDialog(page, name) {
+  await page.clock.runFor(1000);
+  await dialogButton(page, name).click();
+}

@@ -3,6 +3,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { taskTitle } from './TaskList/taskText';
 
 // The list to choose from, with the place of each chosen task. choice comes from useTaskChoice.
+// Dates other than day are shown.
 export function TaskChoice({ choice: { sections, chosen, isFull, toggle }, day }) {
   const { t, codeText, formatDate, formatNumber } = useLanguage();
 

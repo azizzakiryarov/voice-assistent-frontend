@@ -1,4 +1,4 @@
-import { ChevronRight, LogOut, Moon } from 'lucide-react';
+import { CalendarCheck, ChevronRight, History, LogOut, Moon } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -14,26 +14,41 @@ function SyncState({ name, state = 'CHECKING' }) {
   );
 }
 
-export function MorePage({ user, syncStatus, onEndDay, onLogout }) {
+function Questions({ icon, name, onOpen }) {
+  const Icon = icon;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex min-h-[3.75rem] w-full items-center gap-4 border-b border-zinc-200 text-start text-lg font-medium"
+    >
+      <Icon className="h-6 w-6 flex-shrink-0 text-accent" aria-hidden="true" />
+      <span className="flex-1">{name}</span>
+      <ChevronRight className="h-5 w-5 flex-shrink-0 text-zinc-500 rtl:-scale-x-100" aria-hidden="true" />
+    </button>
+  );
+}
+
+// canAnswer is false until the tasks have arrived: the questions end with choosing among them.
+export function MorePage({ user, syncStatus, canAnswer, onEndDay, onPlanWeek, onEndWeek, onLogout }) {
   const { t } = useLanguage();
 
   return (
     <>
       <PageHeader title={t('nav.more')} />
       <div className="max-w-2xl space-y-8">
-        {onEndDay && (
-          <section>
-            <h2 className="text-zinc-600">{t('more.day')}</h2>
-            <button
-              type="button"
-              onClick={onEndDay}
-              className="flex min-h-[3.75rem] w-full items-center gap-4 border-b border-zinc-200 text-start text-lg font-medium"
-            >
-              <Moon className="h-6 w-6 flex-shrink-0 text-accent" aria-hidden="true" />
-              <span className="flex-1">{t('endDay.open')}</span>
-              <ChevronRight className="h-5 w-5 flex-shrink-0 text-zinc-500 rtl:-scale-x-100" aria-hidden="true" />
-            </button>
-          </section>
+        {canAnswer && (
+          <>
+            <section>
+              <h2 className="text-zinc-600">{t('more.day')}</h2>
+              <Questions icon={Moon} name={t('endDay.open')} onOpen={onEndDay} />
+            </section>
+            <section>
+              <h2 className="text-zinc-600">{t('more.week')}</h2>
+              <Questions icon={CalendarCheck} name={t('planWeek.open')} onOpen={onPlanWeek} />
+              <Questions icon={History} name={t('endWeek.open')} onOpen={onEndWeek} />
+            </section>
+          </>
         )}
 
         <section>

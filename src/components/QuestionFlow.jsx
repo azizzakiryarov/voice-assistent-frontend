@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Annoyed, ArrowLeft, Frown, Laugh, Meh, Smile, X } from 'lucide-react';
-import { addDays } from '../dates';
+import { addDays, mondayOf } from '../dates';
+import { DAY, FLOWS } from '../flows';
 import { useLanguage } from '../i18n/LanguageContext';
-import { useDayReview } from '../useDayReview';
+import { tasksToChooseFrom } from '../tasks';
+import { useAnswers } from '../useAnswers';
 import { useFullScreen } from '../useFullScreen';
 import { useTaskChoice } from '../useTaskChoice';
 import { TaskChoice } from './TaskChoice';
@@ -32,16 +34,23 @@ function Scale({ value, onChange, labelledBy, children }) {
   );
 }
 
-function Questions({ day, nextDay, today, review, choice, step, setStep, onFinish, onClose, addNotification }) {
-  const { t, errorText, formatDate, formatNumber } = useLanguage();
+function Questions({ kind, period, target, today, review, choice, step, setStep, onFinish, onClose, addNotification }) {
+  const { t, locale, errorText, formatDate, formatNumber, formatWeek } = useLanguage();
   const [isSaving, setIsSaving] = useState(false);
   const { answers, answer } = review;
-  const isForToday = nextDay === today; // after midnight
-  const steps = ['score', 'mood', 'memory', ...(choice.sections.length > 0 ? ['tomorrow'] : [])];
-  const index = Math.min(step, steps.length - 1);
-  const name = steps[index];
-  const isLast = index === steps.length - 1;
-  const dialog = useFullScreen({ view: answers ? name : 'loading', onEscape: () => !isSaving && onClose() });
+  const flow = FLOWS[kind];
+  const isDay = flow.scope === DAY;
+  const hasBegun = target === (isDay ? today : mondayOf(today, locale)); // the day or week to choose tasks for
+  const questions = flow.questions.filter(({ type }) => type !== 'tasks' || choice.sections.length > 0);
+  const index = Math.min(step, questions.length - 1);
+  const { type, name, title, titleNow = title, hint, moves, movesNow = moves } = questions[index];
+  const isLast = index === questions.length - 1;
+  const shownPeriod = type === 'tasks' ? target : period;
+  const shownWeek = formatWeek(shownPeriod);
+  const isMoving = Boolean(moves) && choice.chosenTasks.some(task => (
+    isDay ? task.dueDate !== target : task.chosenWeek && task.chosenWeek !== target
+  ));
+  const dialog = useFullScreen({ view: answers ? title : 'loading', onEscape: () => !isSaving && onClose() });
 
   // Every answer is saved before the next question, so the person can stop at any time.
   const goOn = async (save, todoIds) => {
@@ -49,26 +58,26 @@ function Questions({ day, nextDay, today, review, choice, step, setStep, onFinis
     try {
       await save();
     } catch (error) {
-      console.error('Failed to save the review of the day:', error);
-      addNotification(errorText('endDay.notSaved', error.response?.data?.message), 'error');
+      console.error('Failed to save the answers:', error);
+      addNotification(errorText('questions.notSaved', error.response?.data?.message), 'error');
       setIsSaving(false);
       return;
     }
     if (!isLast) setStep(index + 1);
-    else if (await onFinish(nextDay, todoIds)) return;
+    else if (await onFinish(target, todoIds)) return;
     setIsSaving(false);
   };
 
   const answerAndGoOn = () => goOn(review.save, choice.isChanged ? choice.chosen : null);
-  const skip = () => goOn(name === 'tomorrow' ? review.save : () => review.skip(name), null);
+  const skip = () => goOn(type === 'tasks' ? review.save : () => review.skip(name), null);
 
   return (
     <div
       ref={dialog}
       role="dialog"
       aria-modal="true"
-      aria-label={answers ? undefined : t('endDay.open')}
-      aria-labelledby={answers ? 'end-day-question' : undefined}
+      aria-label={answers ? undefined : t(flow.title)}
+      aria-labelledby={answers ? 'question' : undefined}
       tabIndex={-1}
       className="fixed inset-0 z-30 overflow-y-auto bg-white outline-none"
     >
@@ -78,7 +87,7 @@ function Questions({ day, nextDay, today, review, choice, step, setStep, onFinis
             type="button"
             onClick={index > 0 ? () => setStep(index - 1) : onClose}
             disabled={isSaving}
-            aria-label={t(index > 0 ? 'endDay.back' : 'common.close')}
+            aria-label={t(index > 0 ? 'questions.back' : 'common.close')}
             className={ROUND}
           >
             {index > 0
@@ -87,13 +96,13 @@ function Questions({ day, nextDay, today, review, choice, step, setStep, onFinis
           </button>
           <div
             role="progressbar"
-            aria-label={t('endDay.step', { step: index + 1, count: steps.length })}
+            aria-label={t('questions.step', { step: index + 1, count: questions.length })}
             aria-valuemin={0}
-            aria-valuemax={steps.length}
+            aria-valuemax={questions.length}
             aria-valuenow={index + 1}
             className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-200"
           >
-            <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${((index + 1) / steps.length) * 100}%` }} />
+            <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${((index + 1) / questions.length) * 100}%` }} />
           </div>
           {index > 0 && (
             <button type="button" onClick={onClose} disabled={isSaving} aria-label={t('common.close')} className={ROUND}>
@@ -106,29 +115,31 @@ function Questions({ day, nextDay, today, review, choice, step, setStep, onFinis
           <div role="status" className="my-auto text-lg">
             {review.hasFailed ? (
               <>
-                <p>{t('endDay.notLoaded')}</p>
+                <p>{t('questions.notLoaded')}</p>
                 <button type="button" onClick={review.load} className="min-h-11 font-medium text-accent underline underline-offset-4">
                   {t('calendar.retry')}
                 </button>
               </>
-            ) : <p className="text-zinc-600">{t('endDay.loading')}</p>}
+            ) : <p className="text-zinc-600">{t('questions.loading')}</p>}
           </div>
         )}
 
         {answers && (
           <>
-            <div className={`w-full ${name === 'tomorrow' ? 'pt-8' : 'my-auto py-8'}`}>
+            <div className={`w-full ${type === 'tasks' ? 'pt-8' : 'my-auto py-8'}`}>
               <p className="text-zinc-600">
-                {formatDate(name === 'tomorrow' ? nextDay : day, { weekday: 'long', day: 'numeric', month: 'long' })}
+                {isDay
+                  ? formatDate(shownPeriod, { weekday: 'long', day: 'numeric', month: 'long' })
+                  : `${shownWeek.name} · ${shownWeek.days}`}
               </p>
-              <h2 id="end-day-question" className="mb-6 text-balance text-3xl font-bold leading-tight md:text-4xl">
-                {t(name === 'tomorrow' && isForToday ? 'choose.title' : `endDay.${name}.title`)}
+              <h2 id="question" className="mb-6 text-balance text-3xl font-bold leading-tight md:text-4xl">
+                {t(hasBegun ? titleNow : title)}
               </h2>
 
               <fieldset disabled={isSaving} className="min-w-0">
-                {name === 'score' && (
+                {type === 'score' && (
                   <>
-                    <Scale value={answers.score} onChange={value => answer('score', value)} labelledBy="end-day-question">
+                    <Scale value={answers.score} onChange={value => answer(name, value)} labelledBy="question">
                       {number => <span className="text-2xl font-bold">{formatNumber(number)}</span>}
                     </Scale>
                     <p className="mt-2 flex justify-between gap-4 text-zinc-600">
@@ -137,8 +148,8 @@ function Questions({ day, nextDay, today, review, choice, step, setStep, onFinis
                     </p>
                   </>
                 )}
-                {name === 'mood' && (
-                  <Scale value={answers.mood} onChange={value => answer('mood', value)} labelledBy="end-day-question">
+                {type === 'mood' && (
+                  <Scale value={answers.mood} onChange={value => answer(name, value)} labelledBy="question">
                     {number => {
                       const Face = FACES[number - 1];
                       return (
@@ -150,27 +161,27 @@ function Questions({ day, nextDay, today, review, choice, step, setStep, onFinis
                     }}
                   </Scale>
                 )}
-                {name === 'memory' && (
+                {type === 'text' && (
                   <>
-                    <p id="end-day-hint" className="mb-3 text-zinc-600">{t('endDay.memory.hint')}</p>
+                    <p id="question-hint" className="mb-3 text-zinc-600">{t('questions.short')}</p>
                     <textarea
                       data-first-field
                       dir="auto"
                       rows={4}
                       maxLength={MAX_LENGTH}
-                      value={answers.memory ?? ''}
-                      onChange={event => answer('memory', event.target.value)}
-                      aria-labelledby="end-day-question"
-                      aria-describedby="end-day-hint"
+                      value={answers[name] ?? ''}
+                      onChange={event => answer(name, event.target.value)}
+                      aria-labelledby="question"
+                      aria-describedby="question-hint"
                       className="w-full rounded-2xl border border-zinc-400 px-4 py-3 text-lg"
                     />
                   </>
                 )}
-                {name === 'tomorrow' && (
+                {type === 'tasks' && (
                   <>
-                    <p className="mb-6 text-zinc-600">{t('choose.hint')}</p>
+                    <p className="mb-6 text-zinc-600">{t(hint)}</p>
                     <div className="space-y-7">
-                      <TaskChoice choice={choice} day={nextDay} />
+                      <TaskChoice choice={choice} day={isDay ? target : null} />
                     </div>
                   </>
                 )}
@@ -179,9 +190,9 @@ function Questions({ day, nextDay, today, review, choice, step, setStep, onFinis
 
             <div className="sticky bottom-0 bg-white/95 py-3">
               <p role="status" className="text-sm text-zinc-600 [&:not(:empty)]:pb-3">
-                {name === 'tomorrow' && [
+                {type === 'tasks' && [
                   choice.isFull && t('choose.full'),
-                  choice.isMoving && t(isForToday ? 'choose.moves' : 'endDay.tomorrow.moves'),
+                  isMoving && t(hasBegun ? movesNow : moves),
                 ].filter(Boolean).join(' ')}
               </p>
               <div className="flex flex-wrap gap-3">
@@ -191,7 +202,7 @@ function Questions({ day, nextDay, today, review, choice, step, setStep, onFinis
                   disabled={isSaving}
                   className="min-h-12 rounded-full bg-accent px-7 text-lg font-semibold text-white transition-colors hover:bg-accent-dark disabled:opacity-60"
                 >
-                  {isSaving ? t('common.saving') : t(isLast ? 'endDay.finish' : 'endDay.next')}
+                  {isSaving ? t('common.saving') : t(isLast ? 'questions.finish' : 'questions.next')}
                 </button>
                 <button
                   type="button"
@@ -199,7 +210,7 @@ function Questions({ day, nextDay, today, review, choice, step, setStep, onFinis
                   disabled={isSaving}
                   className="min-h-12 rounded-full bg-zinc-100 px-6 text-lg font-medium transition-colors hover:bg-zinc-200 disabled:opacity-60"
                 >
-                  {t('endDay.skip')}
+                  {t('questions.skip')}
                 </button>
               </div>
             </div>
@@ -210,31 +221,45 @@ function Questions({ day, nextDay, today, review, choice, step, setStep, onFinis
   );
 }
 
+// What the last question chooses tasks for: a day, or a week by its Monday. The questions can be left
+// open for days, and nobody plans a day or a week that has passed.
+function targetOf(kind, period, today, locale) {
+  const { scope, daysAhead } = FLOWS[kind];
+  const next = addDays(period, daysAhead);
+  const earliest = scope === DAY ? today : mondayOf(today, locale);
+  return next < earliest ? earliest : next;
+}
+
 // A few short questions, one at a time. The component stays in the page while it is closed,
 // so the person can close it, look something up and go on where they were.
-export function EndDay({ isOpen, day, today, tasks, onUnsavedChange, ...props }) {
-  // The questions can be left open for days, and nobody plans a day that has passed.
-  const dayAfter = addDays(day, 1);
-  const nextDay = dayAfter < today ? today : dayAfter;
-  const review = useDayReview(day, isOpen);
-  const choice = useTaskChoice({ tasks, today, day: nextDay });
+// period is the day the questions are about, or the Monday of the week.
+export function QuestionFlow({ kind, period, isOpen, today, tasks, onUnsavedChange, onFinish, ...props }) {
+  const { locale } = useLanguage();
+  const target = targetOf(kind, period, today, locale);
+  const { scope } = FLOWS[kind];
+  const review = useAnswers(scope, period, isOpen);
+  const saved = scope.chosen(tasks, target);
+  // What did not get done during the week comes first when the person looks back on it.
+  const monday = scope === DAY ? mondayOf(target, locale) : period;
+  const choice = useTaskChoice(tasksToChooseFrom(tasks, today, monday, saved), saved);
   const [step, setStep] = useState(0);
   const { hasUnsaved } = review;
 
   useEffect(() => {
-    onUnsavedChange(hasUnsaved);
-    return () => onUnsavedChange(false);
-  }, [hasUnsaved, onUnsavedChange]);
+    onUnsavedChange(kind, period, hasUnsaved);
+  }, [kind, period, hasUnsaved, onUnsavedChange]);
 
   return isOpen && (
     <Questions
-      day={day}
-      nextDay={nextDay}
+      kind={kind}
+      period={period}
+      target={target}
       today={today}
       review={review}
       choice={choice}
       step={step}
       setStep={setStep}
+      onFinish={(...choiceMade) => onFinish(kind, period, ...choiceMade)}
       {...props}
     />
   );

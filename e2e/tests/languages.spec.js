@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { LANGUAGES, addTask, login, openAdd, openPage, uniqueUser } from './helpers';
+import { LANGUAGES, addTask, login, openAdd, openPage, pressInDialog, uniqueUser } from './helpers';
 
 const flatten = (node) => Object.values(node).flatMap(value => (typeof value === 'object' ? flatten(value) : [value]));
 const textsIn = ({ language: _language, ...texts }) => flatten(texts);
@@ -83,33 +83,46 @@ for (const [code, texts] of Object.entries(LANGUAGES)) {
       }
     });
 
-    test(`${code}: fokuspassen och kvällens frågor är på samma språk och får plats`, async ({ page }) => {
+    test(`${code}: fokuspassen och frågorna om dagen och veckan är på samma språk och får plats`, async ({ page }) => {
       // The evening questions depend on the time. The made-up events, which are in Swedish, are on other days.
       await page.clock.install({ time: new Date('2027-05-10T20:00:00') });
       await login(page, uniqueUser(`dialog-${code}`), texts);
       await addTask(page, 'Coffee 7', texts);
       const dialog = page.getByRole('dialog');
-      const press = async (name) => {
-        await page.clock.runFor(1000); // a click right after a change is taken as a double click
-        await dialog.getByRole('button', { name, exact: true }).click();
-      };
 
       await page.getByRole('main').getByRole('button', { name: texts.focus.start, exact: true }).click();
       for (const [phase, next] of [['ready', 'start'], ['work', 'pause'], ['paused', 'finish'], ['rest', null]]) {
         await expect(dialog.getByText(texts.focus.hint[phase])).toBeVisible();
         await expectOwnLanguageThatFits(page, code);
-        if (next) await press(texts.focus[next]);
+        if (next) await pressInDialog(page, texts.focus[next]);
       }
-      await press(texts.common.close);
+      await pressInDialog(page, texts.common.close);
 
       await openPage(page, 'more', texts);
-      await page.getByRole('main').getByRole('button', { name: texts.endDay.open }).click();
-      for (const name of ['score', 'mood', 'memory', 'tomorrow']) {
-        await expect(dialog.getByRole('heading', { name: texts.endDay[name].title })).toBeVisible();
-        await expectOwnLanguageThatFits(page, code);
-        if (name === 'mood') expect(await brokenWords(page, dialog.locator('[aria-pressed] span'))).toEqual([]);
-        if (name !== 'tomorrow') await press(texts.endDay.next);
+      const { endDay, planWeek, endWeek, questions } = texts;
+      for (const [flow, titles] of [
+        [endDay, [endDay.score.title, endDay.mood.title, endDay.memory, endDay.tomorrow.title]],
+        [planWeek, [planWeek.intention, planWeek.tasks.title]],
+        // It is Monday. Most look back on last week then, but where the week begins on a Saturday it is this one.
+        [endWeek, [endWeek.wins, endWeek.lessons, endWeek.tasks[code === 'ar' ? 'title' : 'titleNow']]],
+      ]) {
+        await page.getByRole('main').getByRole('button', { name: flow.open }).click();
+        for (const [index, title] of titles.entries()) {
+          await expect(dialog.getByRole('heading', { name: title })).toBeVisible();
+          if (flow === planWeek && index === 0) await dialog.getByRole('textbox').fill('Coffee 8');
+          if (flow === planWeek && index === 1) await dialog.getByRole('button', { name: 'Coffee 7' }).click();
+          await expectOwnLanguageThatFits(page, code);
+          if (title === endDay.mood.title) {
+            expect(await brokenWords(page, dialog.locator('[aria-pressed] span'))).toEqual([]);
+          }
+          await pressInDialog(page, index < titles.length - 1 ? questions.next : questions.finish);
+        }
+        await expect(dialog).toBeHidden();
       }
+
+      await openPage(page, 'calendar', texts);
+      await expect(page.getByRole('region', { name: texts.week.title })).toContainText('Coffee 8');
+      await expectOwnLanguageThatFits(page, code);
     });
   });
 }

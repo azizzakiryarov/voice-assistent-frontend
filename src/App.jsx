@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { AddDialog } from './components/AddDialog';
-import { EndDay } from './components/EndDay';
 import { FocusDialog } from './components/FocusDialog';
 import { Navigation } from './components/Navigation';
 import { Notifications } from './components/Notifications';
+import { QuestionFlow } from './components/QuestionFlow';
 import { useLanguage } from './i18n/LanguageContext';
 import { CalendarPage } from './pages/CalendarPage';
 import { LoginPage } from './pages/LoginPage';
@@ -12,14 +12,14 @@ import { TasksPage } from './pages/TasksPage';
 import { TodayPage } from './pages/TodayPage';
 import { WORK } from './areas';
 import { createChangeQueue } from './changeQueue';
-import { dayToEnd } from './dates';
+import { dayToEnd, weekToEnd, weekToPlan } from './dates';
+import { DAY, FLOWS } from './flows';
 import { isRunning } from './focus';
-import { withChosen } from './tasks';
+import { useFlows } from './useFlows';
 import { useFocus } from './useFocus';
 import { usePage } from './usePage';
 import { useToday } from './useToday';
 import {
-  choosePriorities,
   createTodo,
   deleteTodo,
   fetchCurrentUser,
@@ -34,7 +34,7 @@ import {
 const MAX_TITLE_LENGTH = 20;
 
 function App() {
-  const { t, errorText, formatClock } = useLanguage();
+  const { t, locale, errorText, formatClock } = useLanguage();
   const page = usePage();
   const today = useToday();
   const [currentUser, setCurrentUser] = useState(null);
@@ -42,14 +42,12 @@ function App() {
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
-  const [endingDay, setEndingDay] = useState(null); // the day whose questions are begun
-  const [isEndingDay, setIsEndingDay] = useState(false); // the questions are on the screen
-  const [hasUnsavedAnswers, setHasUnsavedAnswers] = useState(false);
   const [tasks, setTasks] = useState(null); // null until the first list has arrived
   const [notifications, setNotifications] = useState([]);
   const [calendarVersion, setCalendarVersion] = useState(0); // goes up when something was added to the calendar
   const isSignedIn = Boolean(currentUser?.authenticated);
   const [changes] = useState(createChangeQueue);
+  const flows = useFlows();
   const lastLoad = useRef(0);
 
   useEffect(() => {
@@ -151,7 +149,7 @@ function App() {
     setTasks(null);
     setSyncStatus(null);
     session.cancel();
-    setEndingDay(null);
+    flows.forgetAll();
     window.location.hash = '';
   };
 
@@ -221,12 +219,13 @@ function App() {
     }
   };
 
-  // The answer says if the choice was saved. If not, the person can try again without choosing from the start.
-  const handleChoose = async (day, todoIds, message) => {
+  // period is a day, or the Monday of a week. The answer says if the choice was saved. If not, the person
+  // can try again without choosing from the start.
+  const handleChoose = async (scope, period, todoIds, message) => {
     try {
       // Any task can lose or get a place, so changes to all of them wait for this one.
-      const chosen = await changes.save(tasks.map(task => task.id), () => choosePriorities(day, todoIds));
-      setTasks(prev => prev && withChosen(prev, chosen, day));
+      const chosen = await changes.save(tasks.map(task => task.id), () => scope.saveChoice(period, todoIds));
+      setTasks(prev => prev && scope.withChosen(prev, chosen, period));
       addNotification(message, 'success');
       return true;
     } catch (error) {
@@ -237,18 +236,14 @@ function App() {
     }
   };
 
-  const openEndDay = () => {
-    // An answer that could not be saved yesterday still belongs to yesterday.
-    if (!hasUnsavedAnswers) setEndingDay(dayToEnd());
-    setIsEndingDay(true);
-  };
+  const endDay = () => flows.showNext('endDay', dayToEnd());
 
-  // todoIds are the most important tasks for the next day, or null if that choice is not changed.
-  const finishDay = async (nextDay, todoIds) => {
-    if (todoIds && !(await handleChoose(nextDay, todoIds, t('endDay.finished')))) return false;
-    if (!todoIds) addNotification(t('endDay.finished'), 'success');
-    setIsEndingDay(false);
-    setEndingDay(null);
+  // todoIds are the most important tasks for target, or null if that choice is not changed.
+  const finishFlow = async (kind, period, target, todoIds) => {
+    const { scope, finished } = FLOWS[kind];
+    if (todoIds && !(await handleChoose(scope, target, todoIds, t(finished)))) return false;
+    if (!todoIds) addNotification(t(finished), 'success');
+    flows.finish(kind, period);
     return true;
   };
 
@@ -260,7 +255,7 @@ function App() {
 
   const taskActions = { onToggle: handleToggle, onDelete: handleDelete, onAreaChange: handleAreaChange, isSyncing };
 
-  const isAnswering = isEndingDay && Boolean(endingDay) && Boolean(tasks);
+  const isAnswering = flows.isAnyShown && Boolean(tasks);
   // The time can run out while the person does something else. The clock then waits until that is done.
   const isFocusShown = session.isShown && !isAdding && !isAnswering && Boolean(focusTask);
 
@@ -278,37 +273,53 @@ function App() {
               today={today}
               tasks={tasks}
               taskActions={taskActions}
-              onChoose={todoIds => handleChoose(today, todoIds, t('choose.saved'))}
-              onEndDay={openEndDay}
+              onChoose={todoIds => handleChoose(DAY, today, todoIds, t('choose.saved'))}
+              onEndDay={endDay}
               calendarVersion={calendarVersion}
               session={session}
             />
           )}
           {tasks && page === 'calendar' && (
-            <CalendarPage today={today} tasks={tasks} calendarVersion={calendarVersion} />
+            <CalendarPage
+              today={today}
+              tasks={tasks}
+              calendarVersion={calendarVersion}
+              isAnswering={isAnswering}
+              onPlanWeek={monday => flows.show('planWeek', monday)}
+              onEndWeek={monday => flows.show('endWeek', monday)}
+            />
           )}
           {tasks && page === 'tasks' && (
             <TasksPage today={today} tasks={tasks} taskActions={taskActions} onSync={handleSync} isSyncing={isSyncing} />
           )}
           {page === 'more' && (
-            <MorePage user={currentUser} syncStatus={syncStatus} onEndDay={tasks && openEndDay} onLogout={handleLogout} />
+            <MorePage
+              user={currentUser}
+              syncStatus={syncStatus}
+              canAnswer={Boolean(tasks)}
+              onEndDay={endDay}
+              onPlanWeek={() => flows.showNext('planWeek', weekToPlan(today, locale))}
+              onEndWeek={() => flows.showNext('endWeek', weekToEnd(today, locale))}
+              onLogout={handleLogout}
+            />
           )}
         </main>
       </div>
 
-      {tasks && endingDay && (
-        <EndDay
-          key={endingDay}
-          isOpen={isEndingDay}
-          day={endingDay}
+      {tasks && flows.begun.map(flow => (
+        <QuestionFlow
+          key={`${flow.kind} ${flow.period}`}
+          kind={flow.kind}
+          period={flow.period}
+          isOpen={flows.isShown(flow)}
           today={today}
           tasks={tasks}
-          onFinish={finishDay}
-          onClose={() => setIsEndingDay(false)}
-          onUnsavedChange={setHasUnsavedAnswers}
+          onFinish={finishFlow}
+          onClose={flows.hide}
+          onUnsavedChange={flows.setUnsaved}
           addNotification={addNotification}
         />
-      )}
+      ))}
 
       {isFocusShown && (
         <FocusDialog

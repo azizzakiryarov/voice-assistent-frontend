@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { fetchDayReview, saveDayReview } from './api';
 
-// The answers for one day. What is not saved stays here while the page is open, so it is not lost when the
-// person closes the questions and opens them again. It is never stored on the device.
-export function useDayReview(day, isOpen) {
+// The answers for a day or a week. scope tells how they are read and saved. What is not saved stays here while
+// the page is open, so it is not lost when the person closes the questions and opens them again. It is never
+// stored on the device.
+export function useAnswers(scope, period, isOpen) {
   const [saved, setSaved] = useState(null); // null until the server has answered
   const [edits, setEdits] = useState({}); // what the person has changed since then
   const [hasFailed, setHasFailed] = useState(false);
@@ -13,15 +13,15 @@ export function useDayReview(day, isOpen) {
   const load = useCallback(async () => {
     setHasFailed(false);
     try {
-      setSaved(await fetchDayReview(day));
+      setSaved(await scope.readAnswers(period));
     } catch (error) {
-      console.error('Failed to load the review of the day:', error);
+      console.error('Failed to load the answers:', error);
       setHasFailed(true);
     }
-  }, [day]);
+  }, [scope, period]);
 
   useEffect(() => {
-    if (isOpen) load(); // The day can have been answered on another device since the last time.
+    if (isOpen) load(); // The questions can have been answered on another device since the last time.
   }, [isOpen, load]);
 
   const unsaved = (changes) => Object.fromEntries(
@@ -35,7 +35,7 @@ export function useDayReview(day, isOpen) {
     if (Object.keys(toSave).length === 0) return;
     try {
       // The server replaces all answers, so those given on another device in the meantime are sent back.
-      setSaved(await saveDayReview(day, { ...await fetchDayReview(day), ...toSave }));
+      setSaved(await scope.saveAnswers(period, { ...await scope.readAnswers(period), ...toSave }));
       setEdits({});
       setIsUncertain(false);
     } catch (error) {
