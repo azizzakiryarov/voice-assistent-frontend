@@ -26,19 +26,32 @@ export const chosenTasks = (tasks, day) => tasks
   .filter(task => task.dueDate === day && task.priority)
   .sort(byPriority);
 
-// What the person can choose from for a day, as [title, tasks]. A done task that is chosen can be taken away.
-export function tasksToChooseFrom(tasks, today, day) {
-  const groups = groupTasks(tasks, today);
-  const chosenAndDone = chosenTasks(groups.done, day);
+// The tasks chosen for the week that has this Monday, the most important first. Done tasks keep their place.
+export const chosenForWeek = (tasks, monday) => tasks
+  .filter(task => task.chosenWeek === monday)
+  .sort((a, b) => a.weekPriority - b.weekPriority);
+
+// What the person can choose from, as [title, tasks]. The week's most important tasks come first.
+// Done tasks that are chosen already can be taken away.
+export function tasksToChooseFrom(tasks, today, monday, chosen) {
+  const ofWeek = chosenForWeek(tasks, monday).filter(task => !task.completed);
+  const groups = groupTasks(tasks.filter(task => !ofWeek.includes(task)), today);
   return [
-    ['nav.today', [...groups.today, ...(day === today ? chosenAndDone : [])]],
+    ['week.title', ofWeek],
+    ['nav.today', groups.today],
     ['tasks.groups.overdue', groups.overdue],
-    ['tasks.groups.tomorrow', [...groups.tomorrow, ...(day === today ? [] : chosenAndDone)]],
+    ['tasks.groups.tomorrow', groups.tomorrow],
     ['tasks.groups.later', groups.later],
+    ['tasks.groups.done', chosen.filter(task => task.completed)],
   ].filter(([, group]) => group.length > 0);
 }
 
 // The list after a new choice for the day. Tasks that are no longer chosen stay on the day without a priority.
 export const withChosen = (tasks, chosen, day) => tasks.map(task => (
   chosen.find(({ id }) => id === task.id) ?? (task.dueDate === day ? { ...task, priority: null } : task)
+));
+
+export const withChosenForWeek = (tasks, chosen, monday) => tasks.map(task => (
+  chosen.find(({ id }) => id === task.id)
+    ?? (task.chosenWeek === monday ? { ...task, chosenWeek: null, weekPriority: null } : task)
 ));

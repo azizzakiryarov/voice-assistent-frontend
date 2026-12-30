@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addDays, dayToEnd, isTimeToEndDay, weekNumber, weekOf } from './dates.js';
+import {
+  addDays, dayToEnd, isTimeToEndDay, mondayOf, weekNumber, weekOf, weekToEnd, weekToPlan,
+} from './dates.js';
 import { groupTasks } from './tasks.js';
 
 test('dagar räknas rätt över årsskifte och sommartid', () => {
@@ -51,4 +53,17 @@ test('uppgifter hamnar i rätt grupp, med tidigaste datum först', () => {
     later: ['nästa vecka', 'utan datum'],
     done: ['klar i går'],
   });
+});
+
+test('en vecka känns igen på sin måndag, vilken dag veckan än börjar på', () => {
+  // 7 March 2027 is a Sunday: the last day of the week in Sweden and the first one in the USA.
+  assert.deepEqual(['2027-03-01', '2027-03-04', '2027-03-07'].map(day => mondayOf(day, 'sv')), Array(3).fill('2027-03-01'));
+  assert.deepEqual(['2027-03-06', '2027-03-07'].map(day => mondayOf(day, 'en-US')), ['2027-03-01', '2027-03-08']);
+});
+
+test('i slutet av veckan planeras nästa, och i början ser man tillbaka på den förra', () => {
+  const week = ['01', '02', '03', '04', '05', '06', '07'].map(day => `2027-03-${day}`);
+  const [previous, current, next] = ['2027-02-22', '2027-03-01', '2027-03-08'];
+  assert.deepEqual(week.map(day => weekToPlan(day, 'sv')), [...Array(5).fill(current), next, next]);
+  assert.deepEqual(week.map(day => weekToEnd(day, 'sv')), [previous, previous, ...Array(5).fill(current)]);
 });

@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
+import { mondayOf } from '../dates';
 import { useLanguage } from '../i18n/LanguageContext';
+import { chosenTasks, tasksToChooseFrom } from '../tasks';
 import { useTaskChoice } from '../useTaskChoice';
 import { TaskChoice } from './TaskChoice';
 
 export function ChooseTasks({ today, tasks, onSave, onClose }) {
-  const { t } = useLanguage();
-  const choice = useTaskChoice({ tasks, today, day: today });
+  const { t, locale } = useLanguage();
+  const saved = chosenTasks(tasks, today);
+  const choice = useTaskChoice(tasksToChooseFrom(tasks, today, mondayOf(today, locale), saved), saved);
+  const isMoving = choice.chosenTasks.some(task => task.dueDate !== today);
   const [isSaving, setIsSaving] = useState(false);
   const heading = useRef(null);
 
@@ -35,7 +39,7 @@ export function ChooseTasks({ today, tasks, onSave, onClose }) {
       {/* Above the menu on a phone, so that a long list never hides how to save. */}
       <div className="sticky bottom-24 mt-6 rounded-3xl bg-white/95 py-3 md:bottom-0">
         <p role="status" className="text-sm text-zinc-600 [&:not(:empty)]:pb-3">
-          {[choice.isFull && t('choose.full'), choice.isMoving && t('choose.moves')].filter(Boolean).join(' ')}
+          {[choice.isFull && t('choose.full'), isMoving && t('choose.moves')].filter(Boolean).join(' ')}
         </p>
         <div className="flex flex-wrap gap-3">
           <button

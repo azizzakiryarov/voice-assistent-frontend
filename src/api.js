@@ -228,6 +228,20 @@ export const choosePriorities = async (day, todoIds) => {
   });
 };
 
+// The tasks for the week that has this Monday, the most important first. Their dates are not changed.
+export const chooseWeekPriorities = async (monday, todoIds) => {
+  return axiosRetry(async () => (await apiClient.put(`/weeks/${monday}/priorities`, { todoIds })).data);
+};
+
+// The answers about a week: { intention, wins, lessons }, where null is not answered.
+export const fetchWeekReview = async (monday) => {
+  return axiosRetry(async () => (await apiClient.get(`/weeks/${monday}/review`)).data);
+};
+
+export const saveWeekReview = async (monday, answers) => {
+  return axiosRetry(async () => (await apiClient.put(`/weeks/${monday}/review`, answers)).data);
+};
+
 // How the day went: { score, mood, memory }, where null is not answered.
 export const fetchDayReview = async (day) => {
   return axiosRetry(async () => (await apiClient.get(`/days/${day}/review`)).data);

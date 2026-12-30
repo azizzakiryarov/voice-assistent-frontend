@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useState } from 'react';
-import { toDate } from '../dates';
+import { toDate, weekNumber, weekOf } from '../dates';
 import { clock } from '../focus';
 import { LanguageContext } from './LanguageContext';
 import { FALLBACK_LANGUAGE, LANGUAGES } from './languages';
@@ -27,6 +27,7 @@ export function LanguageProvider({ children }) {
     const texts = LANGUAGES[language];
     const { locale } = texts.language;
     const t = (key, params) => translate(texts, key, params);
+    const formatDate = (day, format = DATE_FORMAT) => (day ? toDate(day).toLocaleDateString(locale, format) : '');
 
     return {
       language,
@@ -46,7 +47,14 @@ export function LanguageProvider({ children }) {
       errorText: (key, detail) => (
         detail ? t('common.withDetail', { message: t(key), detail }) : t(key)
       ),
-      formatDate: (day, format = DATE_FORMAT) => (day ? toDate(day).toLocaleDateString(locale, format) : ''),
+      formatDate,
+      // The week that has this day, as { name: 'Week 9', days: '1 March – 7 March' }.
+      formatWeek: (day) => {
+        const week = weekOf(day, locale);
+        const [first, last] = [week[0], week[6]].map(end => formatDate(end, { day: 'numeric', month: 'long' }));
+        // The middle of the week has the same number whatever day the week begins on.
+        return { name: t('calendar.week', { number: weekNumber(week[3]) }), days: `${first} – ${last}` };
+      },
       // "2027-03-04T09:00:00" is shown as 09:00, whatever time zone the device is in.
       formatTime: (time) => new Date(`${time}Z`).toLocaleTimeString(locale, {
         hour: '2-digit', minute: '2-digit', timeZone: 'UTC',

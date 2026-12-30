@@ -4,19 +4,21 @@ import { CalendarEvent } from '../components/CalendarEvent';
 import { CalendarStatus } from '../components/CalendarStatus';
 import { PageHeader } from '../components/PageHeader';
 import { taskTitle } from '../components/TaskList/taskText';
+import { WeekFocus } from '../components/WeekFocus';
 import { eventsOn, tint } from '../calendar';
-import { addDays, weekNumber, weekOf } from '../dates';
+import { addDays, mondayOf, weekOf } from '../dates';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useCalendar } from '../useCalendar';
 
 const ARROW_STYLE = 'grid h-11 w-11 place-items-center rounded-full bg-zinc-100 transition-colors hover:bg-zinc-200';
 
-export function CalendarPage({ today, tasks, calendarVersion }) {
-  const { t, locale, formatDate, formatNumber } = useLanguage();
+export function CalendarPage({ today, tasks, calendarVersion, isAnswering, onPlanWeek, onEndWeek }) {
+  const { t, locale, formatDate, formatNumber, formatWeek } = useLanguage();
   const [chosenDay, setChosenDay] = useState(null); // null follows today
   const shownDay = chosenDay ?? today;
   const week = weekOf(shownDay, locale);
-  const dayAndMonth = { day: 'numeric', month: 'long' };
+  const monday = mondayOf(shownDay, locale);
+  const { name: weekName, days } = formatWeek(shownDay);
   const calendar = useCalendar(week[0], week[6], calendarVersion);
   const [hiddenIds, setHiddenIds] = useState([]); // until the page is left, so that nothing stays hidden by mistake
   const isHidden = (id) => hiddenIds.includes(id);
@@ -28,10 +30,7 @@ export function CalendarPage({ today, tasks, calendarVersion }) {
 
   return (
     <>
-      <PageHeader
-        title={`${formatDate(week[0], dayAndMonth)} – ${formatDate(week[6], dayAndMonth)}`}
-        subtitle={t('calendar.week', { number: weekNumber(week[3]) })}
-      />
+      <PageHeader title={days} subtitle={weekName} />
       <div className="mb-5 flex items-center gap-2.5">
         <button type="button" onClick={() => setChosenDay(addDays(shownDay, -7))} aria-label={t('calendar.previous')} className={ARROW_STYLE}>
           <ChevronLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
@@ -47,6 +46,15 @@ export function CalendarPage({ today, tasks, calendarVersion }) {
           <ChevronRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
         </button>
       </div>
+
+      <WeekFocus
+        monday={monday}
+        today={today}
+        tasks={tasks}
+        isAnswering={isAnswering}
+        onPlan={() => onPlanWeek(monday)}
+        onEnd={() => onEndWeek(monday)}
+      />
 
       {calendar.calendars.length > 0 && (
         <div

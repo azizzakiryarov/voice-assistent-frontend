@@ -34,6 +34,13 @@ export const weekOf = (day, locale) => {
   return Array.from({ length: 7 }, (_, index) => addDays(day, index - offset));
 };
 
+// Tells which week it is, whatever day the week begins on in the person's language.
+export const mondayOf = (day, locale) => weekOf(day, locale).find(other => toDate(other).getDay() === 1);
+
+// The last two days of a week are for planning the next one, and the first two for looking back on the last one.
+export const weekToPlan = (day, locale) => mondayOf(addDays(day, 2), locale);
+export const weekToEnd = (day, locale) => mondayOf(addDays(day, -2), locale);
+
 // ISO 8601: a week belongs to the year that has its Thursday.
 export const weekNumber = (day) => {
   const thursday = addDays(day, 4 - (toDate(day).getDay() || 7));

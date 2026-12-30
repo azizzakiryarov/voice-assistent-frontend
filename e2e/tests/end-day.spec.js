@@ -1,14 +1,18 @@
 import { test, expect } from '@playwright/test';
-import { LANGUAGES, addTask, login, openPage, uniqueUser } from './helpers';
+import { LANGUAGES, addTask, dialog, dialogButton as button, login, openPage, pressInDialog, uniqueUser } from './helpers';
 
 const REVIEW_API = '**/api/voice-assistent/days/*/review';
 const EVENING = new Date('2027-03-15T20:00:00');
-const { endDay } = LANGUAGES.sv;
+const { endDay, questions } = LANGUAGES.sv;
+const TITLES = {
+  score: endDay.score.title,
+  mood: endDay.mood.title,
+  memory: endDay.memory,
+  tomorrow: endDay.tomorrow.title,
+};
 
-const dialog = (page) => page.getByRole('dialog');
-const button = (page, name) => dialog(page).getByRole('button', { name, exact: true });
 const task = (page, title) => dialog(page).getByRole('button', { name: title });
-const question = (page, name) => dialog(page).getByRole('heading', { name: endDay[name].title });
+const question = (page, name) => dialog(page).getByRole('heading', { name: TITLES[name] });
 
 async function start(page, tasks = []) {
   await page.clock.install({ time: EVENING });
@@ -21,10 +25,8 @@ async function open(page) {
   await expect(question(page, 'score')).toBeVisible();
 }
 
-// Two clicks on the same spot right after each other are taken as a double click.
 async function press(page, name, nextQuestion) {
-  await page.clock.runFor(1000);
-  await button(page, name).click();
+  await pressInDialog(page, name);
   if (nextQuestion) await expect(question(page, nextQuestion)).toBeVisible();
 }
 
@@ -89,7 +91,7 @@ test('det man har skrivit finns kvar när svaret inte går att spara eller fråg
   await dialog(page).getByRole('textbox').fill('Lunch med Sara');
   await page.route(REVIEW_API, route => route.abort());
   await press(page, 'Nästa');
-  await expect(page.getByText(endDay.notSaved)).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText(questions.notSaved)).toBeVisible({ timeout: 15000 });
   await expect(dialog(page).getByRole('textbox')).toHaveValue('Lunch med Sara');
 
   await page.keyboard.press('Escape');
@@ -102,7 +104,7 @@ test('det man har skrivit finns kvar när svaret inte går att spara eller fråg
   await expect(dialog(page).getByRole('textbox')).toHaveValue('Lunch med Sara');
   await press(page, 'Nästa');
   await expect(dialog(page).getByRole('heading', { name: 'Vad är viktigast i dag?' })).toBeVisible();
-  await button(page, endDay.back).click();
+  await button(page, questions.back).click();
   await expect(dialog(page).getByRole('textbox')).toHaveValue('Lunch med Sara');
 });
 
@@ -111,7 +113,7 @@ test('frågorna visas inte förrän de tidigare svaren är hämtade', async ({ p
   await page.route(REVIEW_API, route => route.abort());
   await openPage(page, 'more');
   await page.getByRole('main').getByRole('button', { name: endDay.open }).click();
-  await expect(dialog(page).getByText(endDay.notLoaded)).toBeVisible({ timeout: 15000 });
+  await expect(dialog(page).getByText(questions.notLoaded)).toBeVisible({ timeout: 15000 });
   await expect(question(page, 'score')).toBeHidden();
   await page.unroute(REVIEW_API);
   await button(page, 'Försök igen').click();
@@ -203,7 +205,7 @@ test('en text som ångras försvinner även när svaret från servern kom bort',
     await route.abort();
   });
   await press(page, 'Klart');
-  await expect(page.getByText(endDay.notSaved)).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText(questions.notSaved)).toBeVisible({ timeout: 15000 });
   await page.unroute(REVIEW_API);
   await press(page, 'Hoppa över');
   await expect(dialog(page)).toBeHidden();
